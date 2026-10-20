@@ -66,8 +66,8 @@ automatically to guide those calls; you can also invoke it manually:
 
 - **Connecting** via OAuth (consent with company + environment selection) or an
   API key header.
-- **Channel policy** — an API key with scope `*` reaches **613 tools**; OAuth reaches
-  **489**, because **124** sit behind scopes the consent catalog never grants —
+- **Channel policy** — an API key with scope `*` reaches **774 tools**; OAuth reaches
+  **639**, because **135** sit behind scopes the consent catalog never grants —
   account and credential administration, account
   webhooks and request logs, `verifactu:write`,
   connected stores, workforce actions taken on someone's behalf, and
@@ -75,10 +75,14 @@ automatically to guide those calls; you can also invoke it manually:
   `automations:delete` or `warehouses:delete`. Managed-account tools need the privileged scope
   `accounts:*`, which `*` does not cover and OAuth never grants; bulk import of
   managed accounts has no MCP tool.
-- **39 tool domains** with their tool counts, OAuth reach and scopes — tasks and
-  projects (deleting them is API-key only), users, notifications and the agenda
-  among them — plus how
-  plan/module and feature flags further narrow what's listed.
+- **45 tool domains** with their tool counts, OAuth reach and scopes — tasks and
+  projects (deleting them is API-key only), the ERP families (orders, warehouses
+  and stock, fulfilment, returns), users, notifications and the agenda among them —
+  plus how plan/module and feature flags further narrow what's listed.
+- **Task links to ERP documents, DeCA proposals and imports** — tasks linked to
+  orders, receipts and stock transfers, a transport document proposed from a
+  shipment or a stock transfer, and the import of warehouses, initial stock and
+  orders, with the company-wide stock ledger.
 - **Transport control documents (DeCA)** — what the DeCA is (not a delivery
   note, an invoice or a VeriFactu record), its lifecycle (draft, issued,
   closed, cancelled, superseded; modifying an issued one adds a version), and

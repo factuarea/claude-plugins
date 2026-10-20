@@ -1,6 +1,6 @@
 ---
 name: factuarea-mcp
-description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring & purchase invoices, sales orders, purchase orders and goods receipts, warehouses with stock transfers and reservations, fulfilment and carriers, returns, storefront credentials, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), tasks and projects, and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their accounting, order or stock data — search/create/send invoices, confirm a sales order, move stock between warehouses, ship a delivery, manage contacts, issue the DeCA for a road freight transport, follow tasks and projects, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, the error envelope, and test (sandbox) mode.
+description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring & purchase invoices, sales orders, purchase orders and goods receipts, warehouses with stock transfers and reservations, fulfilment and carriers, returns, storefront credentials, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), tasks and projects, and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their accounting, order or stock data — search/create/send invoices, confirm a sales order, move stock between warehouses, ship a delivery, manage contacts, issue the DeCA for a road freight transport, follow tasks and projects and link them to ERP documents, propose the DeCA from shipments and stock transfers, import warehouses, initial stock and orders, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, the error envelope, and test (sandbox) mode.
 ---
 
 # Factuarea MCP server
@@ -61,14 +61,14 @@ The catalog is the same set of tools, but the two channels resolve a **different
 maximum reach**:
 
 - **API key (owner's own key, scope `*`)** → the whole catalog a `*` holder
-  sees, **613 tools**. The owner is acting on their own account, so the key can
+  sees, **774 tools**. The owner is acting on their own account, so the key can
   cover everything, including the privileged operations below. The managed-account
   tools (provisioning, plan changes, ending a management) are
   **not** in that figure: they need the privileged scope `accounts:read` /
   `accounts:write`, which `*` does **not** cover, so they only appear for a key
   that carries `accounts:*`, granted by a superadmin. OAuth never grants it.
-- **OAuth (third-party app, curated scopes)** → **489 tools**. The remaining
-  **124** are unreachable by consent: the OAuth scope catalog has no dotted
+- **OAuth (third-party app, curated scopes)** → **639 tools**. The remaining
+  **135** are unreachable by consent: the OAuth scope catalog has no dotted
   scope that translates to them, so a third-party app can never reach them on
   the user's behalf. They fall into five groups:
   - **Account and credential administration** — `account:write`,
@@ -97,10 +97,11 @@ maximum reach**:
     logged time with it, and the two ERP entries: `warehouses:delete` (dropping a
     warehouse that still has stock and movements behind it) and
     `storefront_keys:read` / `storefront_keys:write` / `storefront_keys:delete`
-    (managing the publishable storefront credential — same rule as `api_keys:*`).
+    (managing the publishable storefront credential — same rule as the credential
+    administration above).
 
-  Everything else in the ERP surface **is** reachable by OAuth: of the 141 ERP
-  tools, 132 are consent-reachable and only those 9 are not. The buyer-lane
+  Everything else in the ERP surface **is** reachable by OAuth: of the 157 ERP
+  tools, 148 are consent-reachable and only those 9 are not. The buyer-lane
   scopes `storefront:read` / `storefront:write` are not in this list because no
   MCP tool declares them at all — that lane is the anonymous shopper's browser
   key, not an agent channel.
@@ -115,7 +116,8 @@ Beyond the channel, the tools you see in `tools/list` are further narrowed by:
   hidden, and invoking it returns `insufficient_scope`);
 - the company's **subscription plan / module** (e.g. `warehouses:*`,
   `stock_transfers:*`, `fulfilment:*` and `returns:*` need their ERP module,
-  plan empresario+; `sales_orders:*` is available from emprendedor); and
+  Profesional (`empresario`) or above; `sales_orders:*` is also available on
+  Esencial, `emprendedor`); and
 - **feature flags**.
 
 ## Product terminology and stable contracts
@@ -129,17 +131,17 @@ methods and routes stay unchanged. Never invent an `expenses` resource or rename
 a tool to match a display label.
 
 So an OAuth session with read-only scopes on an Esencial (`emprendedor`) plan will list far
-fewer than 489 tools — that's expected, not an error.
+fewer than 639 tools — that's expected, not an error.
 
-## Tool domains (39)
+## Tool domains (45)
 
 Tools are named `<verb>_<noun>` (e.g. `search_invoices`, `create_contact`,
 `mark_invoice_as_paid`). **Tools** is what an API key with scope `*` sees;
 **OAuth** is what a consent grant can reach (`all` when the whole domain is
 reachable). Rows marked ✦ are the ERP surface — orders, stock and fulfilment.
 
-The catalog is **613 tools** across **39 domains**, of which **489** are
-reachable by an OAuth consent grant and **124** are API-key only. Privileged
+The catalog is **774 tools** across **45 domains**, of which **639** are
+reachable by an OAuth consent grant and **135** are API-key only. Privileged
 `accounts:*` tools (managed accounts) are outside these figures: only a
 credential with that scope sees them.
 
@@ -147,17 +149,17 @@ credential with that scope sees them.
 | --- | ---: | ---: | --- |
 | Tasks | 52 | 46 | `tasks:delete` *(API key only)* · `tasks:read` · `tasks:write` |
 | Invoices | 45 | all | `invoices:delete` · `invoices:read` · `invoices:send` · `invoices:void` · `invoices:write` · `pdfs:read` |
-| Products | 40 | all | `products:delete` · `products:read` · `products:write` |
-| Purchase orders & goods receipts ✦ | 38 | all | `goods_receipts:read` · `goods_receipts:transition` · `goods_receipts:write` · `pdfs:read` · `purchase_orders:delete` · `purchase_orders:read` · `purchase_orders:send` · `purchase_orders:transition` · `purchase_orders:write` |
-| Warehouses, stock transfers & reservations ✦ | 37 | 35 | `pdfs:read` · `products:read` · `stock_reservations:read` · `stock_reservations:write` · `stock_transfers:read` · `stock_transfers:transition` · `stock_transfers:write` · `warehouses:read` · `warehouses:write` · `warehouses:delete` *(API key only)* |
+| Warehouses, stock transfers & reservations ✦ | 45 | 43 | `pdfs:read` · `products:read` · `stock_reservations:read` · `stock_reservations:write` · `stock_transfers:read` · `stock_transfers:transition` · `stock_transfers:write` · `warehouses:delete` *(API key only)* · `warehouses:read` · `warehouses:write` |
+| Products | 42 | all | `products:delete` · `products:read` · `products:write` |
+| Purchase orders & goods receipts ✦ | 42 | all | `goods_receipts:read` · `goods_receipts:transition` · `goods_receipts:write` · `pdfs:read` · `purchase_orders:delete` · `purchase_orders:read` · `purchase_orders:send` · `purchase_orders:transition` · `purchase_orders:write` |
 | VeriFactu | 31 | 20 | `verifactu:read` · `verifactu:write` *(API key only)* |
+| Sales orders ✦ | 30 | all | `pdfs:read` · `sales_orders:delete` · `sales_orders:read` · `sales_orders:send` · `sales_orders:transition` · `sales_orders:write` |
 | Time tracking | 29 | 17 | `payroll_exports:read` · `time_entries:read` · `time_entries:write` *(API key only)* |
+| Connected stores & integrations | 28 | 0 | `integration_events:read` *(API key only)* · `integration_events:write` *(API key only)* · `payouts:read` *(API key only)* · `shopify_store:write` *(API key only)* · `stores:read` *(API key only)* · `stores:write` *(API key only)* · `stripe_autoinvoicing:read` *(API key only)* · `stripe_autoinvoicing:write` *(API key only)* · `woocommerce_store:write` *(API key only)* |
 | Contacts | 28 | all | `contacts:delete` · `contacts:read` · `contacts:write` |
-| Connected stores & integrations | 26 | 0 | `integration_events:read` *(API key only)* · `integration_events:write` *(API key only)* · `payouts:read` *(API key only)* · `shopify_store:write` *(API key only)* · `stores:read` *(API key only)* · `stores:write` *(API key only)* · `stripe_autoinvoicing:read` *(API key only)* · `stripe_autoinvoicing:write` *(API key only)* · `woocommerce_store:write` *(API key only)* |
-| Sales orders ✦ | 26 | all | `pdfs:read` · `sales_orders:delete` · `sales_orders:read` · `sales_orders:send` · `sales_orders:transition` · `sales_orders:write` |
 | Absences | 25 | 10 | `absences:read` · `absences:transition` *(API key only)* · `absences:write` *(API key only)* |
 | Delivery notes | 22 | 21 | `delivery_notes:delete` · `delivery_notes:gdpr_forget` *(API key only)* · `delivery_notes:read` · `delivery_notes:transition` · `delivery_notes:write` · `pdfs:read` |
-| Projects | 22 | 19 | `projects:delete` *(API key only)* · `projects:read` · `projects:write` · `invoices:write` |
+| Projects | 22 | 19 | `invoices:write` · `projects:delete` *(API key only)* · `projects:read` · `projects:write` |
 | Fulfilment & carriers ✦ | 21 | all | `carriers:delete` · `carriers:read` · `carriers:write` · `fulfilment:read` · `fulfilment:transition` · `fulfilment:write` · `pdfs:read` |
 | Pro-formas | 20 | all | `pdfs:read` · `proformas:delete` · `proformas:read` · `proformas:send` · `proformas:transition` · `proformas:write` |
 | Quotes | 20 | all | `pdfs:read` · `quotes:delete` · `quotes:read` · `quotes:send` · `quotes:transition` · `quotes:write` |
@@ -177,8 +179,8 @@ credential with that scope sees them.
 | Account webhooks | 10 | 0 | `webhooks:delete` *(API key only)* · `webhooks:read` *(API key only)* · `webhooks:write` *(API key only)* |
 | Purchase scanner | 10 | all | `purchase_invoices:delete` · `purchase_invoices:read` · `purchase_invoices:write` |
 | Tax reports | 9 | all | `tax_reports:read` · `tax_reports:write` |
-| Storefront credentials ✦ | 7 | 0 | `storefront_keys:delete` · `storefront_keys:read` · `storefront_keys:write` *(API key only)* |
 | API keys | 7 | 3 | `account:read` · `account:write` *(API key only)* |
+| Storefront credentials ✦ | 7 | 0 | `storefront_keys:delete` *(API key only)* · `storefront_keys:read` *(API key only)* · `storefront_keys:write` *(API key only)* |
 | Additional-NIF offer redemptions | 6 | 0 | `companies:read` *(API key only)* · `companies:write` *(API key only)* |
 | FacturaE | 5 | all | `facturae:read` · `facturae:write` |
 | Company account | 4 | 3 | `account:read` · `account:write` *(API key only)* |
@@ -196,7 +198,7 @@ The rows are **measured, not hand-maintained**: the domain is the
 publishes, and the scopes are those tools' declared `RequiredScope`, counted
 through the same code path that answers `tools/list` for a reference holder
 (enterprise plan, scope `*`; `php artisan public-api:export-stats`). Measured
-**2026-10-17** against backend `feat/epic-nif-axis-api` @ `e639f925ff`. Every
+**2026-10-20** against backend `feat/epic-erp-omnichannel` @ `5400712017`. Every
 scope belongs to the closed scope catalog of the contract; `clients:*` and
 `suppliers:*` are no longer in it, which is why those two rows are gone.
 
@@ -208,9 +210,39 @@ series is never deleted, archive it.
 PDF downloads and payment receipts use the transversal `pdfs:read` scope;
 activity/event logs use `events:read`.
 
+On the company account, the catalogue of personalization templates
+(`get_account_personalization_templates`) returns `document_types` for each
+template, and the brand template is applied to the PDF of sales orders and
+purchase orders as well (`get_sales_order_pdf`, `get_purchase_order_pdf`).
+
 The counts above are a snapshot and the catalog grows. **Discover the tools at
 runtime with `tools/list`**: it is the authoritative list for the current
 session, and a tool missing from this table is not missing from the server.
+
+### Linking tasks to ERP documents
+
+A task can be linked to a document or a contact of the company. Three tools
+take the link: `create_task` (with `entity_link {type, id}`, so the task is born
+linked), `link_task_entity` (`entity_type`, `entity_id`) and
+`list_tasks_linked_to_entity` (`entity_type`, `entity_id`, to find the tasks
+linked to one document). `entity_type` has **fourteen values**: the nine that
+were already linkable — `invoice`, `quote`, `proforma`, `delivery_note`,
+`purchase_invoice`, `recurring_invoice`, `contact`, `product` and `employee` —
+and five for the ERP: `sales_order`, `purchase_order`, `return_order`,
+`goods_receipt` and `stock_transfer`.
+
+- No new tool and no new scope: linking uses `tasks:write` and reading uses
+  `tasks:read`. The summary of the linked document (number, status) is shown
+  only when the credential also holds the read scope of that resource —
+  `sales_orders:read`, `purchase_orders:read`, `returns:read`,
+  `goods_receipts:read` and `stock_transfers:read` for the new types; without
+  it the link is listed with `available: false`.
+- A type outside the vocabulary (`shipment`, `contract`) is rejected with `422`.
+  The shipment of goods is linked as a `delivery_note`.
+- A document of another company, one that does not exist and one whose module
+  the company does not have answer the same way: `linked_entity_not_found`
+  (`404`) when linking, and nothing is created when `create_task` carries the
+  `entity_link`; `list_tasks_linked_to_entity` returns an empty list.
 
 ### Transport control documents (DeCA)
 
@@ -273,6 +305,35 @@ it on a retry so the effect does not happen twice. The QR image and the
 proof-of-issuance PDF are REST-only downloads, and loading places are managed in
 the app. Guide: <https://docs.factuarea.com/guides/transport-documents>.
 
+#### Proposing a transport document from a shipment or a stock transfer
+
+`create_transport_document` can pre-fill its shipments from the company's own
+documents: `stock_transfer_ids` or `delivery_note_ids` add one shipment per
+document, and each entry of `shipments[]` can carry `stock_transfer_id` or
+`delivery_note_id` (never both in the same shipment) and `origin_warehouse_id`,
+to take the origin from a company warehouse instead of an address. A delivery
+note with a physical fulfilment cycle (a warehouse assigned, a carrier or
+packages) proposes the draft from its shipment. `update_transport_document` and
+`modify_transport_document` accept `shipments[].stock_transfer_id` too.
+
+- The result is a **draft** without a number, with no PDF and no email, also in
+  test mode. It is a proposal, not a new tool and not an irreversible
+  operation: issuing is a separate step, `issue_transport_document`, which is
+  irreversible and takes an `idempotency_key`.
+- Scopes: the one of the operation (`transport_documents:write` to create and
+  edit, `transport_documents:transition` to modify) plus `warehouses:read` when
+  the body carries stock transfers — when creating, editing and modifying — and
+  `delivery_notes:read` only when proposing from a delivery note with a
+  physical fulfilment cycle. A delivery note without that cycle, and
+  `shipments[].delivery_note_id`, need no additional scope, and creating or
+  editing from delivery notes announces no new scope.
+- Reading the document returns `source_type`, `stock_transfer_id` for each
+  shipment and `warnings` (`code`, `param`, `message`; notices rather than
+  error codes, and empty once the DeCA is issued).
+- If the company lacks the module of the origin — `warehouses` for a stock
+  transfer, `fulfilment` for a delivery note with a physical cycle — the answer
+  is `403 feature_not_available_in_plan`.
+
 ### Purchase scanner flow
 
 The purchase scanner turns supplier invoices and receipts into draft
@@ -296,6 +357,16 @@ or the REST API; there is no MCP tool to upload them.
      (`link_existing`) or archives it (`archive`);
    - `archive_purchase_scan` archives it (`restore_purchase_scan` undoes it).
 
+When the company has purchase orders, `get_purchase_scan` also returns
+`order_matching` (the order reference found, candidates, the suggestion and the
+chosen order). `save_purchase_scan_review` accepts `order_reference` and
+`purchase_order_id` inside `fields` (`null` clears the choice), and
+`convert_purchase_scan` accepts `purchase_order_id` to link the draft expense to
+that order. No new scope: the tools keep `purchase_invoices:read` and
+`purchase_invoices:write`; sending a `purchase_order_id` also needs the existing
+`purchase_orders:write`. An order that belongs to another company and one that
+does not exist answer the same `purchase_order_not_found` (`404`).
+
 **Always ask the user to confirm before calling `convert_purchase_scan`,
 `resolve_purchase_scan_duplicate` or `archive_purchase_scan`**, stating which
 scan and what will happen. A `429` with code `ocr_company_quota_exceeded` means
@@ -307,11 +378,82 @@ State changes are **discrete tools**, not a generic `change_status`: e.g.
 `convert_quote`, `sign_delivery_note`, `pause_recurring_invoice`. Pick the tool
 that names the transition.
 
+### Importing ERP data
+
+Four entities can be imported from a CSV, XLSX, XLS, ODS or TXT file, each with
+the same four tools:
+
+| Entity | Preview | Import | Status | Error report | Scopes |
+| --- | --- | --- | --- | --- | --- |
+| Warehouses | `preview_warehouses_import` | `import_warehouses` | `get_warehouse_import` | `download_warehouse_import_errors` | `warehouses:write` (preview, import) · `warehouses:read` |
+| Initial stock per warehouse | `preview_warehouse_stock_import` | `import_warehouse_stock` | `get_warehouse_stock_import` | `download_warehouse_stock_import_errors` | `warehouses:write` · `warehouses:read` |
+| Sales orders | `preview_sales_orders_import` | `import_sales_orders` | `get_sales_order_import` | `download_sales_order_import_errors` | `sales_orders:write` · `sales_orders:read` |
+| Purchase orders | `preview_purchase_orders_import` | `import_purchase_orders` | `get_purchase_order_import` | `download_purchase_order_import_errors` | `purchase_orders:write` · `purchase_orders:read` |
+
+- Preview and import take `file_base64` (the file in base64, up to 10 MB once
+  decoded), `filename`, `mapping` (an object that maps each header of the file to
+  the target field) and, for orders only, `auto_create_series`. The status and
+  error-report tools take the `id` of the import.
+- The **preview writes nothing**: it returns the plan row by row. Run it first.
+- The **import is irreversible** and accepts `idempotency_key`. Ask the user to
+  confirm before calling it, stating the entity and the file. Only one import
+  per company and entity runs at a time (`import_in_progress`, `409`); a large
+  file is queued (`status: queued`), so read it back with the status tool.
+- The monthly row allowance of the plan answers `import_row_quota_exceeded`
+  (`429`). Sales orders over the monthly order limit are rejected row by row
+  with `sales_orders_monthly_limit_exceeded`.
+- The report of failed rows arrives as `file_base64` (a CSV, with `filename`,
+  `mime_type` and its SHA-256 hash).
+- The import template has no tool: download it with the REST API
+  (`GET /v1/companies/{company}/<resource>/import/template`) or with the CLI.
+- All sixteen tools are reachable over OAuth; they need no scope of their own
+  beyond the ones above.
+
+### Reading the stock ledger
+
+`search_stock_movements` is the stock-movement ledger of the whole company,
+newest first (scope `products:read`). Filters, all optional and combinable:
+`warehouse_id`, `product_id`, `reason` and `source_type` (one value or several
+separated by commas), `direction` (`in` or `out`) and `occurred_from` /
+`occurred_to` (ISO 8601, both inclusive; a date without time covers the whole
+day). It pages with `limit` and the cursor `starting_after` and returns
+`{ data, has_more, next_cursor }`. `list_product_stock_movements` stays as the
+ledger of a single product. The catalogue of `reason` values is closed but grows:
+an integration that enumerates it must accept `stock_transfer_cancelled`.
+
+### Stock transfers, purchasing and sales orders
+
+- `cancel_stock_transfer` of a transfer that was already dispatched gives back to
+  the origin warehouse what was not received (`stock_transfer_cancelled`); what
+  was received stays at the destination, and cancelling a draft moves nothing.
+  `receive_stock_transfer` moves only what is received: each line states the
+  quantity arriving now, and a partial reception can be followed by others.
+- `close_purchase_order` on an order with goods still pending needs a `reason`
+  and treats what has not arrived as lost.
+- A goods receipt (`create_goods_receipt`, `create_purchase_order_receipt`)
+  accepts a rejected quantity per line with a catalogue reason
+  (`rejected_quantity`, `rejection_reason`, and `rejection_note` for `other`):
+  rejected goods neither enter stock nor reduce the pending quantity.
+- A confirmed sales order accepts changes to the shipping address
+  (`update_sales_order_shipping_address`), the warehouse, the expected date and
+  the notes (`update_sales_order`) while something remains to be served;
+  `update_sales_order_buyer` only changes the linked contact. The
+  `editable_sections` of the order say what it admits.
+- `convert_sales_order_to_delivery_note` also serves an order that is already
+  invoiced and has quantity pending; `get_sales_order_statuses` publishes
+  `can_serve` for each status.
+- `list_agenda_items` gains the layers `sales_order_delivery` and
+  `purchase_order_receipt`, and `get_automation_catalog` gains `entity_type` on
+  the parameters that point at a company record.
+
 ## Identity & data shapes
 
 - **IDs** are opaque `id` strings (**UUID v7**), not integers. Foreign keys are
-  exposed as `*_id` and also carry UUID v7 values. Receive them and send them
-  back as-is; never parse or generate them. On create, do not pass an `id` —
+  exposed as `*_id` and also carry UUID v7 values. The `entity_id` of a task
+  link to a sales order that came from a connected store is the exception: it
+  is not v7 (a deterministic UUID), and the tools announce it as a UUID of any
+  version. The practical rule does not change: receive the identifier and send
+  it back as-is; never parse or generate it. On create, do not pass an `id` —
   the server generates and returns it.
 - **Cursor pagination** on list/search tools: pass `limit` and `starting_after`
   (the last item's `id`), and read back:

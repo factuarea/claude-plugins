@@ -2,7 +2,8 @@
 
 Skills for **building** on the [Factuarea](https://factuarea.com) public API —
 invoicing, quotes, sales and purchase orders, goods receipts, warehouses and
-stock, fulfilment, returns, the storefront, contacts — customers and suppliers are
+stock, fulfilment, returns, the storefront, the import of warehouses, initial stock
+and orders, task links to ERP documents, contacts — customers and suppliers are
 roles of one contact — products, price lists, VeriFactu (AEAT) and webhooks for
 Spanish businesses.
 

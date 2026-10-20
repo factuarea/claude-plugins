@@ -1,6 +1,6 @@
 ---
 name: factuarea-api
-description: Entry point for building on the Factuarea public API — invoicing, quotes, sales and purchase orders, goods receipts, warehouses and stock, fulfilment, returns, the storefront, contacts (customers and suppliers are roles of one contact), products, price lists, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
+description: Entry point for building on the Factuarea public API — invoicing, quotes, sales and purchase orders, goods receipts, warehouses and stock, fulfilment, returns, the storefront, task links to ERP documents, transport control documents proposed from shipments and stock transfers, the import of warehouses, initial stock and orders, contacts (customers and suppliers are roles of one contact), products, price lists, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
 ---
 
 # Integrating with Factuarea
@@ -11,8 +11,9 @@ delivery notes, transport control documents (DeCA, `transport_documents`),
 recurring invoices and expenses, the purchase scanner (`purchase_scans`), sales
 orders, purchase orders, goods receipts, warehouses with stock transfers, stock
 reservations and stock availability, carriers, returns, the storefront and its
-credentials, contacts, products, price lists, document series, taxes, VeriFactu
-(AEAT) and webhooks.
+credentials, the stock-movement ledger (`stock_movements`), the import of
+warehouses, initial stock and orders, task links to ERP documents, contacts,
+products, price lists, document series, taxes, VeriFactu (AEAT) and webhooks.
 
 There is **one** party resource: `contacts`. A customer and a supplier are
 **roles** of the same contact (`roles: ["customer"]`, `roles: ["supplier"]`, and
@@ -30,6 +31,25 @@ operations up the same way as any other.
 The ERP half of that surface — orders, stock, fulfilment, returns and the
 storefront — is newer than the invoicing half. Nothing about the rules below
 changes for it: same envelope, same cursor, same opaque ids, same idempotency.
+
+Three additive changes of the latest level, with their shape in the API: the
+`entity_type` of a task link (`GET /v1/companies/{company}/tasks/linked`,
+`POST …/tasks/{task}/entity-links` and the `entity_link` of `POST …/tasks`) has
+fourteen values, `stock_transfer` among them; `POST /v1/companies/{company}/transport-documents`
+(and its update and modify) accepts `stock_transfer_ids` and
+`shipments[].stock_transfer_id`; and the import of warehouses, initial stock,
+sales orders and purchase orders lives under `/v1/companies/{company}/` (for
+example `POST …/warehouses/import/preview`, which writes nothing, and
+`POST …/warehouses/import`), where `Idempotency-Key` is mandatory on the
+execution.
+
+Beyond those, `GET /v1/companies/{company}/stock-movements` lists the stock
+ledger of the whole company, and some resources gained fields: `editable_sections`
+and `related_documents` on a sales order, `contents` on a shipment package,
+`tax_id` on a carrier and `default_warehouse_id` on a product. The `paused` value
+of a store `status` is only returned to callers that send the newer
+`Factuarea-Version` (`2026-11-01`); the default version is unchanged
+(`2026-06-01`).
 
 The **account model** (next section) says what `{account}` is on each route.
 
