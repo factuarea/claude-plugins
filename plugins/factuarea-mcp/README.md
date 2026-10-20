@@ -2,11 +2,12 @@
 
 Connects [Claude Code](https://claude.com/claude-code) to the
 **[Factuarea](https://factuarea.com) MCP server** — the Factuarea public API
-exposed as tools for invoicing, quotes, pro-formas, delivery notes, recurring &
-purchase invoices, sales orders, purchase orders and goods receipts, warehouses
-with stock transfers and reservations, fulfilment and carriers, returns,
-storefront credentials, clients, suppliers, contacts, products, price lists,
-document series, taxes, VeriFactu (AEAT) and webhooks for Spanish companies.
+exposed as tools for invoicing, quotes, pro-formas, delivery notes, transport
+control documents (DeCA), recurring & purchase invoices, sales orders, purchase
+orders and goods receipts, warehouses with stock transfers and reservations,
+fulfilment and carriers, returns, storefront credentials, contacts — customers and
+suppliers are roles of one contact — products, price lists, document series,
+taxes, VeriFactu (AEAT), tasks and projects, and webhooks for Spanish companies.
 
 The plugin ships two things:
 
@@ -53,8 +54,9 @@ Use a `fact_test_` key for the isolated sandbox (external effects off).
 
 Once connected, just ask Claude to work with your Factuarea data — "list this
 quarter's unpaid invoices", "create a draft invoice for Acme S.L.", "check the
-VeriFactu chain", "add a webhook endpoint". The skill loads automatically to
-guide those calls; you can also invoke it manually:
+VeriFactu chain", "add a webhook endpoint", "list the tasks assigned to me this
+week", "prepare the DeCA for tomorrow's delivery notes". The skill loads
+automatically to guide those calls; you can also invoke it manually:
 
 ```text
 /factuarea-mcp:factuarea-mcp
@@ -64,13 +66,23 @@ guide those calls; you can also invoke it manually:
 
 - **Connecting** via OAuth (consent with company + environment selection) or an
   API key header.
-- **Channel policy** — an API key reaches the full **619 tools**; OAuth reaches
-  **518**, because **101** sit behind scopes the consent catalog never grants —
-  account and credential administration, `verifactu:write`, connected stores,
-  workforce actions taken on someone's behalf, and irreversible operations such
-  as `warehouses:delete` or `storefront_keys:*`.
-- **37 tool domains** with their tool counts, OAuth reach and scopes, plus how
+- **Channel policy** — an API key with scope `*` reaches **613 tools**; OAuth reaches
+  **489**, because **124** sit behind scopes the consent catalog never grants —
+  account and credential administration, account
+  webhooks and request logs, `verifactu:write`,
+  connected stores, workforce actions taken on someone's behalf, and
+  irreversible operations such as `delivery_notes:gdpr_forget`,
+  `automations:delete` or `warehouses:delete`. Managed-account tools need the privileged scope
+  `accounts:*`, which `*` does not cover and OAuth never grants; bulk import of
+  managed accounts has no MCP tool.
+- **39 tool domains** with their tool counts, OAuth reach and scopes — tasks and
+  projects (deleting them is API-key only), users, notifications and the agenda
+  among them — plus how
   plan/module and feature flags further narrow what's listed.
+- **Transport control documents (DeCA)** — what the DeCA is (not a delivery
+  note, an invoice or a VeriFactu record), its lifecycle (draft, issued,
+  closed, cancelled, superseded; modifying an issued one adds a version), and
+  the irreversible tools that need the user's confirmation.
 - **Identity** — opaque `id` (UUID v7), foreign keys as `*_id`.
 - **Cursor pagination** — `{ data, has_more, next_cursor }`, no page numbers.
 - **Errors** — `insufficient_scope`, `addon_not_active`, `422` business-rule
@@ -84,7 +96,8 @@ guide those calls; you can also invoke it manually:
   scopes · errors · test-mode
 - Docs home: <https://docs.factuarea.com>
 - Dashboard / API keys: <https://app.factuarea.com/settings/developers/api-keys>
-- Beta access: `info@factuarea.com`
+- Contact: `info@factuarea.com`
+- MCP server repository: <https://github.com/factuarea/factuarea-mcp>
 
 ## License
 
