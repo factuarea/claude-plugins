@@ -1,6 +1,8 @@
 """Validate local marketplace packages without contacting the billing API."""
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 root = Path(__file__).resolve().parents[1]
 marketplace = json.loads((root / '.claude-plugin/marketplace.json').read_text())
@@ -20,5 +22,6 @@ for entry in marketplace['plugins']:
         count += 1
     for config in package.glob('.*.json'):
         json.loads(config.read_text())
-assert count == 6, f'Expected all six existing skills, found {count}'
+assert count == 11, f'Expected all eleven skills, found {count}'
+subprocess.run([sys.executable, str(root / 'plugins/factuarea-crm-native/scripts/validate_package.py')], check=True)
 print(f'Validated {len(marketplace["plugins"])} plugins and {count} skills')

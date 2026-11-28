@@ -1,0 +1,203 @@
+{
+  "created_on": "2026-10-10",
+  "package": "factuarea-crm-native",
+  "instruction_origin": "New Factuarea instructions consuming existing canonical tools; no application implementation copied.",
+  "plugin_repository": {
+    "baseline": "f9de639987bb488254bd3bf7caba2c6a14e92f3c",
+    "branch": "feature/crm-mcp-plugin-delivery-dev2",
+    "manifest_pattern": "plugins/factuarea-mcp/.claude-plugin/plugin.json",
+    "connection_pattern": "plugins/factuarea-mcp/.mcp.json",
+    "upstream_license": "MIT",
+    "historical_draft_baseline": "5aa26f14df729dbd8fac7e8017c1f94ed6f1b3d2"
+  },
+  "native_source": [
+    {
+      "name": "cancel_crm_enrolment",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/CancelCrmEnrolmentTool.php",
+      "source_sha256": "d36062a09f6043e156c2f1d50f9bff252bbc8e060baaff84a7cb2846a8c794f4"
+    },
+    {
+      "name": "create_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/CreateTaskTimeEntryTool.php",
+      "source_sha256": "5c2dbec27cb542e13911a4a8e9dd811c98feecd203b62281d2f94bb237982182"
+    },
+    {
+      "name": "delete_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/DeleteTaskTimeEntryTool.php",
+      "source_sha256": "7b81994ce2ffe92854aaeb16515b99d69ef8c08dcc699515e3223152ea4558dd"
+    },
+    {
+      "name": "enrol_crm_sequence",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/EnrolCrmSequenceTool.php",
+      "source_sha256": "0ff746634ef0f82cf604c142b157bf9ecfe61f156e97d75f8ca459c1ce634608"
+    },
+    {
+      "name": "get_booking_service",
+      "source": "backend/app/Booking/Infrastructure/Mcp/GetBookingServiceTool.php",
+      "source_sha256": "95c102fb1b7350e5214cef2a79eed2f09b14eb1b82dcbc25427e061524cee793"
+    },
+    {
+      "name": "get_crm_enrolment_original",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/GetCrmEnrolmentOriginalTool.php",
+      "source_sha256": "21eaa4d1210352914d46e1c33a451e0c8918f4626857f16b9a24909a87f46bc5"
+    },
+    {
+      "name": "get_crm_sequence_original",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/GetCrmSequenceOriginalTool.php",
+      "source_sha256": "b4f8892c0dc87a2a5a498b9edb34de553a4ca39e6c85a454c32a058b5a2d0726"
+    },
+    {
+      "name": "get_running_task_timer",
+      "source": "backend/app/Mcp/Tools/Task/GetRunningTaskTimerTool.php",
+      "source_sha256": "c729650a70c07e9f66972ee7654482508c68570b6a6eeada89757505cf0c5f16"
+    },
+    {
+      "name": "get_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/GetTaskTimeEntryTool.php",
+      "source_sha256": "c90632ff8330e3e7f780a537e7cb7608eef4b337674e5ce1b83ef0bb2fd4eec9"
+    },
+    {
+      "name": "list_booking_services",
+      "source": "backend/app/Booking/Infrastructure/Mcp/ListBookingServicesTool.php",
+      "source_sha256": "f9c967dc443822305e7ddce3c2ff39391873d8df327c92647b40417529151969"
+    },
+    {
+      "name": "list_bookings",
+      "source": "backend/app/Booking/Infrastructure/Mcp/ListBookingsTool.php",
+      "source_sha256": "32c08bc64b69e0d64c525760079f4f348a3d2c588db7179633077dcd3d6c9e81"
+    },
+    {
+      "name": "list_crm_sequences",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/ListCrmSequencesTool.php",
+      "source_sha256": "f9b5034fea1db0c3716bd34c9e3f601a23c4b9ab3d25ecd135d81a733a7119a4"
+    },
+    {
+      "name": "list_task_time_entries",
+      "source": "backend/app/Mcp/Tools/Task/ListTaskTimeEntriesTool.php",
+      "source_sha256": "6024d320b232c05edc6922ed25e9fc32735112f92752b68cd9bcd1607afe2aa6"
+    },
+    {
+      "name": "pause_crm_enrolment",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/PauseCrmEnrolmentTool.php",
+      "source_sha256": "d86bde08a46b77b562f2bc620f9ac0f099e2162e0c111ec60b2a4fe80456a693"
+    },
+    {
+      "name": "preview_crm_sequence",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/PreviewCrmSequenceTool.php",
+      "source_sha256": "b7d45b76be5c93593e7904f34dcfaf6afe7aca9ea0367c1e112859397ad0b7e0"
+    },
+    {
+      "name": "recover_booking_service_receipt",
+      "source": "backend/app/Booking/Infrastructure/Mcp/RecoverBookingServiceReceiptTool.php",
+      "source_sha256": "b462598429f27d6309de900e1bbd84df9a3169fcce964bad162680c3a04cbe43"
+    },
+    {
+      "name": "resume_crm_enrolment",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/ResumeCrmEnrolmentTool.php",
+      "source_sha256": "e2624a1d2f222f57f360d0c11f32043a392a80ccd9aa3e0af539116eaf9c44dd"
+    },
+    {
+      "name": "save_booking_service",
+      "source": "backend/app/Booking/Infrastructure/Mcp/SaveBookingServiceTool.php",
+      "source_sha256": "12a16f66f9128b49c5691315428576bec999b9ce01be716b9b44d6c3bcd308c1"
+    },
+    {
+      "name": "save_crm_sequence",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/SaveCrmSequenceTool.php",
+      "source_sha256": "13d11e72a5db695463e21e5568faf0666c766b395a0a1cc5bba264e90e23c192"
+    },
+    {
+      "name": "start_task_timer",
+      "source": "backend/app/Mcp/Tools/Task/StartTaskTimerTool.php",
+      "source_sha256": "d1a1a10c557f6185f157fa5ac385b907f02ff6dcb7f97d99ddf62e17a1293583"
+    },
+    {
+      "name": "stop_task_timer",
+      "source": "backend/app/Mcp/Tools/Task/StopTaskTimerTool.php",
+      "source_sha256": "25afab81555727ef9fd1086cb69a7d3f4ed45f2083427ed28ae43b50e1fbd45f"
+    },
+    {
+      "name": "update_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/UpdateTaskTimeEntryTool.php",
+      "source_sha256": "2e894f39fad2da9236d063276261a28e02ede1d31238590441a1f4addd887468"
+    }
+  ],
+  "upstream_comparison": {
+    "project": "BottleCRM",
+    "source": "docs/architecture/overview.md",
+    "declared_commit": "656aaa6c3362658b82a3a6043c9e97a88bb8b215",
+    "declared_sha256": "3fde4f983016cf2a33ac3384cb4efa8892ba1512a1182d76ed1049948fb066bb",
+    "revalidated_in_this_package": false,
+    "decision": "reference-only; no copied or translated BottleCRM units",
+    "reason": "The MCP OAuth/Company/Task/original-receipt contracts are native Factuarea; upstream ORM, Org identity and ADMIN grants are not implementations of them.",
+    "application_code_copied": false
+  },
+  "client_documentation": [
+    {
+      "url": "https://code.claude.com/docs/en/plugins",
+      "verified_on": "2026-10-13",
+      "use": "Standalone directory loading and plugin manifest/skill locations"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/plugin-marketplaces",
+      "verified_on": "2026-10-13",
+      "use": "Marketplace publication is a separate step, not performed"
+    }
+  ],
+  "updated_on": "2026-10-13",
+  "schema_and_protocol_sources": [
+    {
+      "path": "backend/config/mcp.php",
+      "sha256": "75c4b88919d87640b8570b270601a6ec2455b4ba3fa892248dad781689c32217"
+    },
+    {
+      "path": "backend/docs/mcp/protocol-compatibility.md",
+      "sha256": "07d707a90c72eb7c3ec46e5ec8bccce697cf577a55b2fe231ac6b306465ef579"
+    },
+    {
+      "path": "backend/composer.lock",
+      "sha256": "4f307c5c74ff4861f53a55cb31bdd8cf5b20b0664efd9be1adc890883f31eb5b"
+    },
+    {
+      "path": "backend/app/Mcp/Concerns/ServesCompatibleProtocolRevisions.php",
+      "sha256": "1b07073d122fd3df68eb291117bbb4b0514689a18b190651dea97ac172260697"
+    },
+    {
+      "path": "backend/app/Mcp/Domain/PublicMcpTool.php",
+      "sha256": "a65ed97695005c5942d79b2dbf623d75271824330567a12174e892f3e8b3c3a4"
+    },
+    {
+      "path": "backend/app/Mcp/Domain/IrreversibleToolCatalog.php",
+      "sha256": "3b7e6dc03bfb1578b2326d96b11475b55226782450cd7aa406a60a0d5e2135a0"
+    },
+    {
+      "path": "backend/app/Mcp/Servers/FactuareaPublicMcpServer.php",
+      "sha256": "968f4b4b0ef5df22484e0f8ab1fafc9936e02605335a1e15d9f94278b8b7d75b"
+    },
+    {
+      "path": "backend/app/Mcp/Infrastructure/Service/JsonRpcErrorMapper.php",
+      "sha256": "433ad596074a7913b424934374d20f7c465883e7b04afea048730a5615bd3fae"
+    },
+    {
+      "path": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/CrmSequenceMcpTool.php",
+      "sha256": "043912db2c6a0a6ff3181e165dabb71ffcad3f1525455e95acdb9e54e6eaf332"
+    },
+    {
+      "path": "backend/app/Booking/Infrastructure/Mcp/BookingAdministrativeReadTool.php",
+      "sha256": "e4c046fb69af2d7e24c4524a31bb1dd58b59f3b0aa03aca3073de352a176b10a"
+    },
+    {
+      "path": "backend/app/Booking/Infrastructure/Mcp/BookingAdministrativeMcpContext.php",
+      "sha256": "d3eaf3f8df107a0825ad3c1dc2d9e4b81869ec0f979e9a447ee4175f345a0595"
+    },
+    {
+      "path": "backend/app/Booking/Infrastructure/Http/Support/BookingAdministrativeWriteInput.php",
+      "sha256": "683d26b6b4f236e3a921a489d75e8862a9156d5592e2f56fbffb426beee937e8"
+    }
+  ],
+  "native_snapshot": {
+    "commit": "d8bb8dbeb171048bb6494910eb83e9f64795559b",
+    "working_tree_has_changes": true,
+    "identity": "Source hashes identify inspected bytes; commit alone does not identify a dirty snapshot or deployed server."
+  }
+}

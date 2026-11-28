@@ -1,0 +1,262 @@
+{
+  "captured_on": "2026-10-13",
+  "source_snapshot": {
+    "commit": "d8bb8dbeb171048bb6494910eb83e9f64795559b",
+    "working_tree_has_changes": true,
+    "identity": "Source hashes identify inspected bytes; commit alone does not identify a dirty snapshot or deployed server."
+  },
+  "tool_count": 31,
+  "changed_tool_pins": 10,
+  "remaining_pin_drift": 0,
+  "schema_scope": "Pinned development definitions and helper bytes; full authenticated native inputSchema and effective grants remain authoritative and unobserved.",
+  "tools": [
+    {
+      "name": "cancel_crm_enrolment",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/CancelCrmEnrolmentTool.php",
+      "historical_sha256": "d36062a09f6043e156c2f1d50f9bff252bbc8e060baaff84a7cb2846a8c794f4",
+      "current_sha256": "d36062a09f6043e156c2f1d50f9bff252bbc8e060baaff84a7cb2846a8c794f4",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "create_crm_activity",
+      "source": "backend/app/CrmActivity/Infrastructure/Mcp/CreateCrmActivityTool.php",
+      "historical_sha256": "5f983c6008eac5c6871ec3215171ab4153f7f716c92dcca0bdf3cc4b20cf0c17",
+      "current_sha256": "5f983c6008eac5c6871ec3215171ab4153f7f716c92dcca0bdf3cc4b20cf0c17",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "create_lead",
+      "source": "backend/app/Lead/Infrastructure/Mcp/CreateLeadTool.php",
+      "historical_sha256": "77f59be0a61f81522d1d015e6978755eb5db7eb0295797b03a2581e15823d712",
+      "current_sha256": "77f59be0a61f81522d1d015e6978755eb5db7eb0295797b03a2581e15823d712",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "create_opportunity",
+      "source": "backend/app/Opportunity/Infrastructure/Mcp/CreateOpportunityTool.php",
+      "historical_sha256": "65c52300ddbb138a4970d9ba677c0abf6b291ec65f7605f40a9af268b8d88f3e",
+      "current_sha256": "65c52300ddbb138a4970d9ba677c0abf6b291ec65f7605f40a9af268b8d88f3e",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "create_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/CreateTaskTimeEntryTool.php",
+      "historical_sha256": "5c2dbec27cb542e13911a4a8e9dd811c98feecd203b62281d2f94bb237982182",
+      "current_sha256": "5c2dbec27cb542e13911a4a8e9dd811c98feecd203b62281d2f94bb237982182",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "delete_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/DeleteTaskTimeEntryTool.php",
+      "historical_sha256": "7b81994ce2ffe92854aaeb16515b99d69ef8c08dcc699515e3223152ea4558dd",
+      "current_sha256": "7b81994ce2ffe92854aaeb16515b99d69ef8c08dcc699515e3223152ea4558dd",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "enrol_crm_sequence",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/EnrolCrmSequenceTool.php",
+      "historical_sha256": "a7f59c16e4a3ff8672d44661e25bf2e484c5238189202cb24a1abf0c672b7adf",
+      "current_sha256": "0ff746634ef0f82cf604c142b157bf9ecfe61f156e97d75f8ca459c1ce634608",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "find_lead",
+      "source": "backend/app/Lead/Infrastructure/Mcp/FindLeadTool.php",
+      "historical_sha256": "d50e29f1562e11636555fcca8ae0c4d83fb5947f9740060ca05c8d707cd0c367",
+      "current_sha256": "d50e29f1562e11636555fcca8ae0c4d83fb5947f9740060ca05c8d707cd0c367",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_booking_service",
+      "source": "backend/app/Booking/Infrastructure/Mcp/GetBookingServiceTool.php",
+      "historical_sha256": "95c102fb1b7350e5214cef2a79eed2f09b14eb1b82dcbc25427e061524cee793",
+      "current_sha256": "95c102fb1b7350e5214cef2a79eed2f09b14eb1b82dcbc25427e061524cee793",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_crm_activity",
+      "source": "backend/app/CrmActivity/Infrastructure/Mcp/GetCrmActivityTool.php",
+      "historical_sha256": "547cc86ceed5699c739c8cc55eaea53d91d87a260260e8c6a88764566e78dd11",
+      "current_sha256": "547cc86ceed5699c739c8cc55eaea53d91d87a260260e8c6a88764566e78dd11",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_crm_enrolment_original",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/GetCrmEnrolmentOriginalTool.php",
+      "historical_sha256": "260d7e9d5cc5a6c04883fc6d7a74ac1fbcdffcf80372ba539076b5dab4fd6907",
+      "current_sha256": "21eaa4d1210352914d46e1c33a451e0c8918f4626857f16b9a24909a87f46bc5",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_crm_sequence_original",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/GetCrmSequenceOriginalTool.php",
+      "historical_sha256": "d6e651b62dd2058f101e2650b2296413f5915fef4d6bb73c9e4d6ce0dd449d2c",
+      "current_sha256": "b4f8892c0dc87a2a5a498b9edb34de553a4ca39e6c85a454c32a058b5a2d0726",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_opportunity",
+      "source": "backend/app/Opportunity/Infrastructure/Mcp/GetOpportunityTool.php",
+      "historical_sha256": "e807b71b20b68d3e1eaade387dcc0df9d6ce268a8b259d473088afd884cdd776",
+      "current_sha256": "e807b71b20b68d3e1eaade387dcc0df9d6ce268a8b259d473088afd884cdd776",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_pipeline",
+      "source": "backend/app/Pipeline/Infrastructure/Mcp/GetPipelineTool.php",
+      "historical_sha256": "4649768f296c2efd49480e84cc23541f54c05c5fdecf650eba46f657c5451a42",
+      "current_sha256": "4649768f296c2efd49480e84cc23541f54c05c5fdecf650eba46f657c5451a42",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_running_task_timer",
+      "source": "backend/app/Mcp/Tools/Task/GetRunningTaskTimerTool.php",
+      "historical_sha256": "c729650a70c07e9f66972ee7654482508c68570b6a6eeada89757505cf0c5f16",
+      "current_sha256": "c729650a70c07e9f66972ee7654482508c68570b6a6eeada89757505cf0c5f16",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "get_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/GetTaskTimeEntryTool.php",
+      "historical_sha256": "c90632ff8330e3e7f780a537e7cb7608eef4b337674e5ce1b83ef0bb2fd4eec9",
+      "current_sha256": "c90632ff8330e3e7f780a537e7cb7608eef4b337674e5ce1b83ef0bb2fd4eec9",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "list_booking_services",
+      "source": "backend/app/Booking/Infrastructure/Mcp/ListBookingServicesTool.php",
+      "historical_sha256": "a3db39e93d802e0f4ec3192b19983fa37355c9e5ccd6e7664e8daf0a41534866",
+      "current_sha256": "f9c967dc443822305e7ddce3c2ff39391873d8df327c92647b40417529151969",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "list_bookings",
+      "source": "backend/app/Booking/Infrastructure/Mcp/ListBookingsTool.php",
+      "historical_sha256": "99fbd8d23610d8d10d5c6932c9a750a49e56ce97fc2eabfff421471c5eefb379",
+      "current_sha256": "32c08bc64b69e0d64c525760079f4f348a3d2c588db7179633077dcd3d6c9e81",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "list_crm_activities",
+      "source": "backend/app/CrmActivity/Infrastructure/Mcp/ListCrmActivitiesTool.php",
+      "historical_sha256": "a81ebf75fb7268f50a7653c4333205d02e8abd65693b21bbb75de2ea59c82635",
+      "current_sha256": "a81ebf75fb7268f50a7653c4333205d02e8abd65693b21bbb75de2ea59c82635",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "list_crm_sequences",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/ListCrmSequencesTool.php",
+      "historical_sha256": "f9b5034fea1db0c3716bd34c9e3f601a23c4b9ab3d25ecd135d81a733a7119a4",
+      "current_sha256": "f9b5034fea1db0c3716bd34c9e3f601a23c4b9ab3d25ecd135d81a733a7119a4",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "list_pipelines",
+      "source": "backend/app/Pipeline/Infrastructure/Mcp/ListPipelinesTool.php",
+      "historical_sha256": "2661eff64d26d7acd9078bf974857ae05801d404f51ac3172ee28684b61ee18a",
+      "current_sha256": "2661eff64d26d7acd9078bf974857ae05801d404f51ac3172ee28684b61ee18a",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "list_task_time_entries",
+      "source": "backend/app/Mcp/Tools/Task/ListTaskTimeEntriesTool.php",
+      "historical_sha256": "6024d320b232c05edc6922ed25e9fc32735112f92752b68cd9bcd1607afe2aa6",
+      "current_sha256": "6024d320b232c05edc6922ed25e9fc32735112f92752b68cd9bcd1607afe2aa6",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "pause_crm_enrolment",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/PauseCrmEnrolmentTool.php",
+      "historical_sha256": "0a67bc15823b18d889c3d4297bab947c4cab6355c2c7fad02ede16a67ed3c426",
+      "current_sha256": "d86bde08a46b77b562f2bc620f9ac0f099e2162e0c111ec60b2a4fe80456a693",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "preview_crm_sequence",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/PreviewCrmSequenceTool.php",
+      "historical_sha256": "b7d45b76be5c93593e7904f34dcfaf6afe7aca9ea0367c1e112859397ad0b7e0",
+      "current_sha256": "b7d45b76be5c93593e7904f34dcfaf6afe7aca9ea0367c1e112859397ad0b7e0",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "recover_booking_service_receipt",
+      "source": "backend/app/Booking/Infrastructure/Mcp/RecoverBookingServiceReceiptTool.php",
+      "historical_sha256": "b4119246b067e96f0c5ee27c968f666e9fab884eb724e38cd43345a19a59da0d",
+      "current_sha256": "b462598429f27d6309de900e1bbd84df9a3169fcce964bad162680c3a04cbe43",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "resume_crm_enrolment",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/ResumeCrmEnrolmentTool.php",
+      "historical_sha256": "f4a928ea75f5b31218aa9fdfa1b5d3619ac0e55ddd43ebb83a303dff854dfa0e",
+      "current_sha256": "e2624a1d2f222f57f360d0c11f32043a392a80ccd9aa3e0af539116eaf9c44dd",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "save_booking_service",
+      "source": "backend/app/Booking/Infrastructure/Mcp/SaveBookingServiceTool.php",
+      "historical_sha256": "4124dab7cf4271267524e6100d283a2edb51639250809c1ff3c37f8370d3fe64",
+      "current_sha256": "12a16f66f9128b49c5691315428576bec999b9ce01be716b9b44d6c3bcd308c1",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "save_crm_sequence",
+      "source": "backend/app/Automation/Infrastructure/Mcp/SequenceBatch68/SaveCrmSequenceTool.php",
+      "historical_sha256": "7803345197a6bc17bc91ead7aa7eab366825ff3cd122c6df7fc8957367aeff24",
+      "current_sha256": "13d11e72a5db695463e21e5568faf0666c766b395a0a1cc5bba264e90e23c192",
+      "changed": true,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "start_task_timer",
+      "source": "backend/app/Mcp/Tools/Task/StartTaskTimerTool.php",
+      "historical_sha256": "d1a1a10c557f6185f157fa5ac385b907f02ff6dcb7f97d99ddf62e17a1293583",
+      "current_sha256": "d1a1a10c557f6185f157fa5ac385b907f02ff6dcb7f97d99ddf62e17a1293583",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "stop_task_timer",
+      "source": "backend/app/Mcp/Tools/Task/StopTaskTimerTool.php",
+      "historical_sha256": "25afab81555727ef9fd1086cb69a7d3f4ed45f2083427ed28ae43b50e1fbd45f",
+      "current_sha256": "25afab81555727ef9fd1086cb69a7d3f4ed45f2083427ed28ae43b50e1fbd45f",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    },
+    {
+      "name": "update_task_time_entry",
+      "source": "backend/app/Mcp/Tools/Task/UpdateTaskTimeEntryTool.php",
+      "historical_sha256": "2e894f39fad2da9236d063276261a28e02ede1d31238590441a1f4addd887468",
+      "current_sha256": "2e894f39fad2da9236d063276261a28e02ede1d31238590441a1f4addd887468",
+      "changed": false,
+      "review": "Native Name, RequiredScope, category and input schema owner inspected; Source snapshot only."
+    }
+  ]
+}

@@ -13,4 +13,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: python scripts/validate_plugins.py
+      - name: CRM offline contract and planning checks
+        run: node --test plugins/factuarea-crm-native/tests/*.test.mjs plugins/factuarea-crm-native/skills/crm-commercial-journey/planning.test.mjs

@@ -5,14 +5,15 @@ Official [Claude Code](https://claude.com/claude-code) plugin marketplace for
 Spanish businesses (invoicing, quotes, clients, suppliers, products, VeriFactu
 and webhooks).
 
-## Two plugins, two jobs
+## Plugins and their jobs
 
 | Plugin | For | What it does |
 | --- | --- | --- |
 | [`factuarea-mcp`](./plugins/factuarea-mcp) | **Running your business** | Connects Claude Code to the **Factuarea MCP server** (`https://mcp.factuarea.com`) so Claude can call Factuarea tools directly — search/create/send invoices, manage clients, follow tasks and projects, check VeriFactu, configure webhooks. Authenticate via OAuth or an API-key header. One skill, on using those tools well |
 | [`factuarea-api`](./plugins/factuarea-api) | **Building the integration** | Five developer skills for the code you write in your own repository: where to start, the official TypeScript and PHP SDKs, webhook receivers, auditing an existing integration, and realigning it after a contract or SDK change. **Declares no MCP server** |
+| [`factuarea-crm-native`](./plugins/factuarea-crm-native) | **Reviewing native CRM workflows** | Source package 0.2.0 with recipes for lead → opportunity → activity, sequences, booking administration and canonical Task time. Requires current authenticated discovery and grants; host installation and remote compatibility remain unverified |
 
-They are **complementary, not alternatives**.
+Choose the package for the workflow you need.
 
 - Install **`factuarea-mcp`** when you want Claude to *act on a real account*.
   It brings the MCP server, so it costs an OAuth consent (or an API key) and
@@ -137,6 +138,10 @@ Its skill covers:
 - **Breaking vs additive** by the published versioning policy, including how a
   dated `Factuarea-Version` pin changes the answer.
 - **An ordered plan** — breaking first, verified in the sandbox.
+
+## CRM source package
+
+`factuarea-crm-native` is registered in this local catalog. Its [README](plugins/factuarea-crm-native/README.md) explains directory loading, current discovery, minimal scopes, sandbox probes and recovery. The 31-tool Source inventory is pinned to inspected development definitions and does not advertise remote availability. [Release evidence](plugins/factuarea-crm-native/crm/release-evidence.md) records the checks and external blockers. Installing or publishing the reviewed package is a separate authorized step.
 
 ## Resources
 
