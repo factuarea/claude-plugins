@@ -1,6 +1,6 @@
 ---
 name: factuarea-api
-description: Entry point for building on the Factuarea public API — invoicing, quotes, contacts (customers and suppliers are roles of one contact), products, price lists, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
+description: Entry point for building on the Factuarea public API — invoicing, quotes, expenses with their categories, VAT classification and fixed assets, contacts (customers and suppliers are roles of one contact), products, price lists, tax reports and VAT registers, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
 ---
 
 # Integrating with Factuarea
@@ -8,9 +8,11 @@ description: Entry point for building on the Factuarea public API — invoicing,
 Factuarea is a multi-tenant invoicing SaaS for Spanish businesses. Its public
 API (`https://api.factuarea.com/v1`) covers invoices, quotes, pro-formas,
 delivery notes, transport control documents (DeCA, `transport_documents`),
-recurring invoices and expenses, the purchase scanner (`purchase_scans`),
-contacts, products, price lists, document series, taxes, VeriFactu (AEAT) and
-webhooks.
+recurring invoices and expenses (with their categories and VAT
+classification), fixed assets (`fixed_assets`, *bienes de inversión*), the
+purchase scanner (`purchase_scans`), contacts, products, price lists, document
+series, taxes, tax reports (the Modelo 130 filing mark and the VAT registers,
+`vat_registers`), VeriFactu (AEAT) and webhooks.
 
 There is **one** party resource: `contacts`. A customer and a supplier are
 **roles** of the same contact (`roles: ["customer"]`, `roles: ["supplier"]`, and
@@ -377,6 +379,89 @@ operations:
   duplicates) rather than write code, that is the **`factuarea-mcp`** plugin.
 
 → **`factuarea-implement`** for the calls, **`factuarea-audit`** before production.
+
+**"I want to record expenses with their category and VAT classification, amortize investment goods, mark the Modelo 130 as filed or export the VAT registers."**
+Expenses are the `purchase_invoices` resource (scopes `purchase_invoices:read`,
+`:write` and `:delete`); the filing mark and the VAT registers use
+`tax_reports:read` and `:write`. No new scope exists for any of this.
+
+| Group | Operations |
+| --- | --- |
+| Expense categories | `GET /v1/companies/{company}/purchase-invoices/expense-categories` (`status`: `active` by default, `archived` or `all`; each category carries `archived_at`) · `POST /v1/companies/{company}/purchase-invoices/expense-categories` (`name`, 1 to 100 characters, unique in the company ignoring case; `201` with `Location`) · `PATCH /v1/companies/{company}/purchase-invoices/expense-categories/{expense_category}` (rename; only `name`) · `POST /v1/companies/{company}/purchase-invoices/expense-categories/{expense_category}/archive` · `POST /v1/companies/{company}/purchase-invoices/expense-categories/{expense_category}/restore` |
+| Filter expenses | `GET /v1/companies/{company}/purchase-invoices` takes `expense_category_id`: a category id, archived ones included, or `none` for the expenses without category; an unknown or foreign id gives an empty page, never an error |
+| Fixed assets | `GET /v1/companies/{company}/fixed-assets` (cursor, forward only; filters `status`, `asset_type`, `purchase_invoice_id`, `search`) · `POST /v1/companies/{company}/fixed-assets` · `GET /v1/companies/{company}/fixed-assets/{fixed_asset}` (with `plan` and `history`) · `PATCH /v1/companies/{company}/fixed-assets/{fixed_asset}` · `POST /v1/companies/{company}/fixed-assets/{fixed_asset}/dispose` · `DELETE /v1/companies/{company}/fixed-assets/{fixed_asset}` |
+| Modelo 130 filing mark | `POST /v1/companies/{company}/tax-reports/130/filing` (`year`, `quarter`, `filed_on`; `201` with `Location`) · `POST /v1/companies/{company}/tax-reports/130/filing/reopen` (`year`, `quarter`; `204`) · `GET /v1/companies/{company}/tax-reports/filings` (optional `year` and `quarter`; a flat list under `data`, not paginated) |
+| VAT registers | `GET /v1/companies/{company}/vat-registers/{book}/summary` (`year`, optional `quarter` and `accumulated`) · `POST /v1/companies/{company}/vat-registers/{book}/export` (`year`, optional `quarter` and `file_format`) |
+
+- **Omitting `operation_class` is no longer a fixed `corriente`.** The field
+  (`corriente`, `bien_inversion`, `importacion`, `intracomunitaria` or `isp`)
+  decides which boxes of the Modelo 303 take the input VAT of the expense. When
+  `POST /v1/companies/{company}/purchase-invoices` omits it (or sends `null`),
+  Factuarea proposes it from the supplier's country and tax identification: for
+  example `intracomunitaria` for a supplier from another EU member state with a
+  VAT number, `corriente` for a Spanish one from the peninsula or the Balearic
+  Islands, and `corriente` as the fallback when there is not enough data (no
+  supplier, an EU supplier without VAT number, the Canary Islands, Ceuta and
+  Melilla). The expense answers `operation_class_source`: `explicit` (you sent
+  it), `supplier_country` (derived), `default` (fallback) or `null` (created
+  before the field existed). A proposal is a default, not tax advice: an
+  integration that needs a given class, for example `isp` for a domestic reverse
+  charge, **sends it**; code that relied on the old implicit `corriente` should
+  send it too. On `PATCH /v1/companies/{company}/purchase-invoices/{purchase_invoice}`,
+  omitting the field keeps the stored class and source, a class is stored as
+  `explicit`, and `null` stores `corriente` with source `default` (it does not
+  propose). Only a draft expense accepts a change of class.
+- **A line that is an investment good carries a `fixed_asset` block** in the
+  `lines[]` of `POST /v1/companies/{company}/purchase-invoices` or of the
+  `PATCH`: `asset_type` (one of the 13 codes of the catalogue), `in_service_from`
+  (`YYYY-MM-DD`), `depreciation_rate` (yearly %, never above the maximum of the
+  type: `422 fixed_asset_rate_exceeds_type_maximum`), `business_use_percent` and
+  an optional `name`. The server derives the amortizable value from the line and
+  ignores any value you send; a line without the block creates no asset and
+  counts in full as an expense. The asset is amortized in straight line and its
+  quota enters the Modelo 130 of each quarter. When a `PATCH` resends `lines`,
+  send the block of each asset **with its `id`** to keep it; a line without the
+  block, or without the `id`, removes the old asset, and omitting `lines` keeps
+  them all. The domain `422`s of the block carry `line_index`, the zero-based
+  position of the line, next to `param`; they are additive and can be ignored.
+- **Declared quotas are frozen.** A quarter marked `declared` in the `plan` of an
+  asset is already in a filed Modelo 130 and never changes. An asset with
+  declared quotas cannot be deleted (`422 fixed_asset_has_declared_quotas`:
+  dispose of it instead), and neither can it be removed by editing, deleting,
+  cancelling or returning to draft its expense (`422
+  purchase_invoice_has_declared_fixed_asset_quotas`).
+- **`dispose` and `DELETE` of an asset are irreversible and `Idempotency-Key` is
+  required** on both, and on the VAT register export; a missing one is `422
+  idempotency_key_required`. `dispose` takes `disposed_on` and `reason`
+  (`disposal` or `sale`); `sale_amount` is required with `sale` and rejected with
+  `disposal`. The other writes accept the header and should send it.
+- **The filing mark is the integrator's declaration**: Factuarea does not file
+  the Modelo 130 with the AEAT. `filed_on` must be after the last day of the
+  quarter and not in the future (`422 tax_report_filing_date_invalid`); a quarter
+  already marked is `422 tax_report_already_filed`. Marking fixes the
+  amortization quotas up to that quarter in the model already filed. Reopening
+  works only on the last filed quarter of the year (`422
+  tax_report_reopen_blocked`; `404 tax_report_filing_not_found` without a mark).
+  The Modelo 130 generated through v1 carries box `[02]` already summed with the
+  amortization: the split between invoices and amortization exists only in the
+  app, not in the API.
+- **The export streams the file** as an attachment, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+  or `text/csv`, not as JSON. `book` is `issued`, `received` or
+  `investment_goods`; the file is always accumulated from 1 January, and with
+  `xlsx` (the default, the official AEAT format) it holds the three sheets and
+  `book` is only validated, while `csv` exports the book requested. The cap
+  counts the rows of all the sheets (`422 export_limit_exceeded`); no rows is
+  `422 insufficient_data_for_report`; an issued invoice without recipient
+  identification is `422 vat_register_entry_incomplete`.
+- **Additive fields to tolerate**: `operation_class_source` and, per line,
+  `fixed_asset` (`null` or a summary of the asset) on every expense, including the
+  `data.object` of webhook events and deliveries; `archived_at` on categories; and
+  `totals.baseInversion` and `totals.cuotaInversion` (boxes [30] and [31]) in
+  `POST /v1/companies/{company}/tax-reports/preview` for the Modelo 303.
+
+→ **`factuarea-implement`** for the calls, **`factuarea-audit`** before
+production, **`factuarea-upgrade`** if existing code relied on the implicit
+`corriente`.
 
 **"What do the docs say about X?"** Stay here: `factuarea docs grep "X"` to find
 the sections, `factuarea docs get <path>` to read one whole. Quote what it says;

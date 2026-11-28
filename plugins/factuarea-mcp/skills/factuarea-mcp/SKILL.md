@@ -1,6 +1,6 @@
 ---
 name: factuarea-mcp
-description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring invoices & expenses, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), FacturaE, tax reports, PDF templates and per-document presentation, time tracking, tasks and projects, automations and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their business data — search/create/send invoices, manage contacts, choose or revise the PDF template of a document, issue the DeCA for a road freight transport, follow tasks and projects, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, tool errors (`isError` results with their `_meta` contract), ETag/CAS preconditions, pending PDFs, and test (sandbox) mode.
+description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring invoices & expenses, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), FacturaE, tax reports (Modelo 303, 130 and 347, the Modelo 130 filing mark and the VAT registers), expense categories, the VAT classification of expenses and fixed assets (bienes de inversión), PDF templates and per-document presentation, time tracking, tasks and projects, automations and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their business data — search/create/send invoices, manage contacts, classify an expense or register an investment good, mark a Modelo 130 quarter as filed, export the VAT registers, choose or revise the PDF template of a document, issue the DeCA for a road freight transport, follow tasks and projects, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, tool errors (`isError` results with their `_meta` contract), ETag/CAS preconditions, pending PDFs, and test (sandbox) mode.
 ---
 
 # Factuarea MCP server
@@ -61,7 +61,7 @@ The catalog is the same set of tools, but the two channels resolve a **different
 maximum reach**:
 
 - **API key (owner's own key, scope `*`)** → the whole catalog a `*` holder
-  sees, **664 tools**. The owner is acting on their own account, so the key can
+  sees, **701 tools**. The owner is acting on their own account, so the key can
   cover everything, including the privileged operations below. The managed-account
   tools (provisioning, plan changes, ending a management) are
   **not** in that figure: they need the privileged scope `accounts:read` /
@@ -71,8 +71,8 @@ maximum reach**:
   ownership transfer) are outside the figure too: their scopes (`members:*`,
   `invitations:*`, `nif_transfers:*`, `account:owner`) must be granted one by
   one, because `*` does not cover them either.
-- **OAuth (third-party app, curated scopes)** → **540 tools**. The remaining
-  **124** are unreachable by consent: the OAuth scope catalog has no dotted
+- **OAuth (third-party app, curated scopes)** → **574 tools**. The remaining
+  **127** are unreachable by consent: the OAuth scope catalog has no dotted
   scope that translates to them, so a third-party app can never reach them on
   the user's behalf. They fall into five groups:
   - **Account and credential administration** — `account:write`,
@@ -111,7 +111,7 @@ Beyond the channel, the tools you see in `tools/list` are further narrowed by:
 - **feature flags**.
 
 So an OAuth session with read-only scopes on an Esencial (`emprendedor`) plan will list far
-fewer than 540 tools — that's expected, not an error.
+fewer than 574 tools — that's expected, not an error.
 
 **Discovery is `tools/list`, nothing else.** The tools a session sees depend on
 its scopes, the plan and the active modules (for example the template and brand
@@ -132,15 +132,15 @@ Resource names such as `purchase_invoices`, scopes, event IDs, tool names, SDK
 methods and routes stay unchanged. Never invent an `expenses` resource or rename
 a tool to match a display label.
 
-## Tool domains (41)
+## Tool domains (44)
 
 Tools are named `<verb>_<noun>` (e.g. `search_invoices`, `create_contact`,
 `mark_invoice_as_paid`). **Tools** is what an API key with scope `*` sees;
 **OAuth** is what a consent grant can reach (`all` when the whole domain is
 reachable).
 
-The catalog is **664 tools** across **41 domains**, of which **540** are
-reachable by an OAuth consent grant and **124** are API-key only. Privileged
+The catalog is **701 tools** across **44 domains**, of which **574** are
+reachable by an OAuth consent grant and **127** are API-key only. Privileged
 `accounts:*` tools (managed accounts) and the account-administration tools are
 outside these figures: only a credential granted those scopes sees them.
 
@@ -148,7 +148,7 @@ outside these figures: only a credential granted those scopes sees them.
 | --- | ---: | ---: | --- |
 | Tasks | 52 | 46 | `tasks:delete` *(API key only)* · `tasks:read` · `tasks:write` |
 | Invoices | 51 | all | `invoices:delete` · `invoices:read` · `invoices:send` · `invoices:void` · `invoices:write` · `pdfs:read` |
-| Products | 40 | all | `products:delete` · `products:read` · `products:write` |
+| Products | 41 | all | `products:delete` · `products:read` · `products:write` |
 | VeriFactu | 31 | 20 | `verifactu:read` · `verifactu:write` *(API key only)* |
 | Time tracking | 29 | 17 | `payroll_exports:read` · `time_entries:read` · `time_entries:write` *(API key only)* |
 | Contacts | 28 | all | `contacts:delete` · `contacts:read` · `contacts:write` |
@@ -158,24 +158,27 @@ outside these figures: only a credential granted those scopes sees them.
 | PDF templates & brands | 25 | all | `pdf_templates:read` · `pdf_templates:write` |
 | Pro-formas | 24 | all | `pdfs:read` · `proformas:delete` · `proformas:read` · `proformas:send` · `proformas:transition` · `proformas:write` |
 | Quotes | 24 | all | `pdfs:read` · `quotes:delete` · `quotes:read` · `quotes:send` · `quotes:transition` · `quotes:write` |
+| Purchase invoices | 23 | all | `pdfs:read` · `purchase_invoices:delete` · `purchase_invoices:read` · `purchase_invoices:transition` · `purchase_invoices:write` |
 | Projects | 22 | 19 | `projects:delete` *(API key only)* · `projects:read` · `projects:write` · `invoices:write` |
-| Purchase invoices | 19 | all | `pdfs:read` · `purchase_invoices:delete` · `purchase_invoices:read` · `purchase_invoices:transition` · `purchase_invoices:write` |
 | Recurring invoices | 19 | all | `recurring_invoices:delete` · `recurring_invoices:read` · `recurring_invoices:transition` · `recurring_invoices:write` |
+| Account NIFs & usage | 18 | 1 | `account:read` · `companies:delete` *(API key only)* · `companies:read` *(API key only)* · `companies:write` *(API key only)* |
 | Automations | 18 | 17 | `automation_runs:read` · `automations:delete` *(API key only)* · `automations:read` · `automations:write` |
 | Employees | 18 | all | `employees:read` · `employees:write` |
 | Taxes | 18 | all | `taxes:delete` · `taxes:read` · `taxes:write` |
-| Account NIFs & usage | 15 | 1 | `account:read` · `companies:delete` *(API key only)* · `companies:read` *(API key only)* · `companies:write` *(API key only)* |
 | Series | 15 | all | `series:read` · `series:write` |
 | Transport control documents (DeCA) | 15 | all | `pdfs:read` · `transport_documents:delete` · `transport_documents:read` · `transport_documents:transition` · `transport_documents:write` |
+| Tax reports | 14 | all | `tax_reports:read` · `tax_reports:write` |
 | Price lists | 13 | all | `price_lists:read` · `price_lists:write` |
 | Webhooks & events | 13 | all | `events:read` · `webhooks:delete` · `webhooks:read` · `webhooks:write` |
-| Employee seats | 11 | all | `employees:read` · `employees:write` |
+| Employee seats | 12 | all | `employees:read` · `employees:write` |
+| Packs | 11 | all | `packs:delete` · `packs:read` · `packs:write` |
 | Work schedules | 11 | 5 | `work_schedules:read` · `work_schedules:write` *(API key only)* |
 | Account webhooks | 10 | 0 | `webhooks:delete` *(API key only)* · `webhooks:read` *(API key only)* · `webhooks:write` *(API key only)* |
 | Purchase scanner | 10 | all | `purchase_invoices:delete` · `purchase_invoices:read` · `purchase_invoices:write` |
-| Tax reports | 9 | all | `tax_reports:read` · `tax_reports:write` |
 | API keys | 7 | 3 | `account:read` · `account:write` *(API key only)* |
 | Additional-NIF offer redemptions | 6 | 0 | `companies:read` *(API key only)* · `companies:write` *(API key only)* |
+| Fixed assets (bienes de inversión) | 6 | all | `purchase_invoices:delete` · `purchase_invoices:read` · `purchase_invoices:write` |
+| Promotions | 6 | all | `promotions:delete` · `promotions:read` · `promotions:write` |
 | FacturaE | 5 | all | `facturae:read` · `facturae:write` |
 | PDF previews & artifacts | 5 | all | `pdfs:read` · `pdf_templates:read` |
 | Company account | 4 | 3 | `account:read` · `account:write` *(API key only)* |
@@ -193,9 +196,11 @@ The rows are **measured, not hand-maintained**: the domain is the
 publishes, and the scopes are those tools' declared `RequiredScope`, counted
 through the same code path that answers `tools/list` for a reference holder
 (enterprise plan, scope `*`; `php artisan public-api:export-stats`). Measured
-**2026-10-18**, with the PDF template, presentation and artifact tools. Every
-scope belongs to the closed scope catalog of the contract; `clients:*` and
-`suppliers:*` are no longer in it, which is why those two rows are gone.
+**2026-11-28**, with the expense category, fixed asset, filing mark and VAT
+register tools. Every scope belongs to the closed scope catalog of the contract:
+the new tools reuse `purchase_invoices:*` and `tax_reports:*`, and no scope was
+added for them. `clients:*` and `suppliers:*` are no longer in it, which is why
+those two rows are gone.
 `preview_pdf_template` is the only tool that needs two scopes at once
 (`pdfs:read` and `pdf_templates:read`).
 
@@ -459,6 +464,156 @@ State changes are **discrete tools**, not a generic status setter: e.g.
 send it according to the recurrence's `generation_mode`; it needs the
 `recurring_invoices` module and an `idempotency_key`). Pick the tool that names
 the transition.
+
+### Expenses: categories, VAT classification, fixed assets and VAT registers
+
+These tools use the scopes the expense and tax report tools already had
+(`purchase_invoices:*`, `tax_reports:*`); no new scope exists. Names are as in
+`tools/list`; read each input schema before calling.
+
+**Categories.**
+
+1. `list_purchase_invoice_expense_categories` first: it returns the active
+   ones, or `status: "archived"` / `"all"`. A company starts with a catalogue of
+   twelve everyday categories, so look before creating one. Send the returned
+   `id` as `expense_category_id` in `create_purchase_invoice` and
+   `update_purchase_invoice`, never the name.
+2. `create_purchase_invoice_expense_category` (`name`, 1 to 100 characters, unique
+   in the company ignoring case and counting archived ones: `422
+   expense_category_name_taken`), `rename_purchase_invoice_expense_category`,
+   `archive_purchase_invoice_expense_category` and
+   `restore_purchase_invoice_expense_category`. None is irreversible. Archiving
+   deletes nothing: the expenses keep the category and keep counting in reports,
+   but a new or edited expense cannot take an archived one (`422
+   expense_category_archived`).
+3. `search_purchase_invoices` filters by `expense_category_id`: a category id
+   (archived ones too) or `none` for the expenses without category. An unknown
+   id, or one from another company, gives an empty list, not a `404`.
+
+**VAT classification (`operation_class`).** The class decides which boxes of the
+Modelo 303 take the input VAT of an expense. It is a closed set:
+
+| Value | Use it for | Input VAT boxes | Self-assessed in |
+| --- | --- | --- | --- |
+| `corriente` | ordinary domestic purchases | [28][29] | — |
+| `bien_inversion` | equipment and other investment goods | [30][31] | — |
+| `importacion` | goods from outside the EU | [32][33] | — |
+| `intracomunitaria` | goods or services from another EU member state | [36][37] | [10][11] |
+| `isp` | services from outside the EU and domestic reverse charge | [28][29] | [12][13] |
+
+`intracomunitaria` and `isp` are self-assessed: the supplier charges no VAT, so
+the buyer declares it both as output and as deductible input VAT in the same
+Modelo 303, and it is not part of the `total` to pay.
+
+- **Omit `operation_class` on creation and Factuarea proposes it**; it no longer
+  applies a fixed `corriente`. The proposal comes from the supplier's country
+  and tax identification: a Spanish supplier from the peninsula or the Balearic
+  Islands gives `corriente`; an EU supplier with a VAT number, `intracomunitaria`;
+  a supplier from outside the EU, `isp` for services or `importacion` for goods
+  (judged from the catalogue products the lines link to; with none, services).
+  With no supplier (a simplified ticket), an EU supplier without a VAT number or
+  a supplier in the Canary Islands, Ceuta or Melilla, it is `corriente` with the
+  source `default`, and so it is for any supplier when the company itself is
+  outside the peninsula and the Balearic Islands.
+- **`operation_class_source` says where the value came from** and is output
+  only: `explicit` (you sent it), `supplier_country` (derived from the
+  supplier), `default` (not enough data, so `corriente`) or `null` (an expense
+  created before the field existed).
+- **The proposal is a default, not tax advice.** Tell the user which class was
+  applied. When it does not match what they know (for example a Spanish
+  supplier that invoiced without VAT under domestic reverse charge), ask and
+  send the class explicitly.
+- **On `update_purchase_invoice`**, omitting it keeps the stored class and
+  source, sending a class stores it as `explicit`, and sending `null` stores
+  `corriente` with source `default` (it does not propose again). Only a draft
+  expense accepts a change of class.
+- In a domestic purchase, the lines that are fixed assets are declared in
+  [30][31] of the 303, and `preview_tax_report` returns them as
+  `totals.baseInversion` and `totals.cuotaInversion`.
+
+**Fixed assets (bienes de inversión).** Equipment, a vehicle, furniture or
+machinery used for several years is amortized instead of counting entirely in the
+quarter of the purchase: its quota goes into the Modelo 130 of each quarter.
+
+1. **From the expense.** Give the line a `fixed_asset` block in
+   `create_purchase_invoice` or `update_purchase_invoice`: `asset_type` (closed
+   catalogue; the input schema lists each type with its maximum yearly rate),
+   `in_service_from` (`YYYY-MM-DD`), `depreciation_rate` (yearly %, a decimal
+   string such as `"25.00"`, never above the maximum of the type),
+   `business_use_percent` (`"100.00"` when it is used only for the activity) and
+   an optional `name`. Factuarea derives the amortizable value from the line
+   (base after discount plus the VAT that is not deductible): do not send it. A
+   line without the block is an ordinary expense; do not use the block for
+   consumables or services.
+2. **Editing keeps assets by `id`.** When you resend `lines`, send each asset's
+   block with its `id` (read it in `get_purchase_invoice`, `lines[].fixed_asset.id`)
+   to keep and update that asset. A line sent without the block, or without the
+   `id`, removes the old asset and creates a new one; omitting `lines` keeps all
+   of them. An asset with quotas already declared in a filed Modelo 130 cannot be
+   removed: `422 purchase_invoice_has_declared_fixed_asset_quotas`, and nothing
+   changes. Deleting, cancelling or returning to draft the expense gets the same
+   `422`. A block `id` that is not an asset of that expense is `422
+   fixed_asset_block_not_of_this_invoice`.
+3. **Errors of the block name the line.** `fixed_asset_type_invalid`,
+   `fixed_asset_rate_exceeds_type_maximum` and the like carry `line_index` (the
+   zero-based position of the line) next to `param`, and neither the expense nor
+   the asset is saved.
+4. **On their own.** `create_fixed_asset` takes the same fields plus
+   `amortizable_value`, required unless `origin` is given. `origin` is
+   `{ purchase_invoice_id, line_index }` of an expense line that has no asset yet,
+   and then the value is derived. `already_amortized_amount` and
+   `already_amortized_until` go together and carry what was amortized before
+   Factuarea. `list_fixed_assets` pages by cursor and filters by `status`
+   (`draft` while the origin expense is a draft, `amortizing`, `amortized`,
+   `disposed`), `asset_type`, `purchase_invoice_id` and `search`;
+   `get_fixed_asset` returns the plan by year and quarter, with each quarter
+   marked `declared` once it is in a filed Modelo 130, and the history;
+   `update_fixed_asset` changes only what you send. Quotas already declared never
+   change, `in_service_from` is locked once one is declared (`422
+   fixed_asset_in_service_date_locked`) and a disposed asset is not edited.
+5. **Irreversible.** `dispose_fixed_asset` (`disposed_on`, and `reason`
+   `disposal` or `sale`; `sale_amount` is required with `sale`, `0.00` allowed,
+   and rejected with `disposal`) cuts the plan on that date and cannot be
+   undone. `delete_fixed_asset` removes the asset, its quotas and its history,
+   not the expense, and is refused when a quota is in a filed Modelo 130 (`422
+   fixed_asset_has_declared_quotas`): dispose of it instead. **Always ask the user
+   to confirm before calling either**, naming the asset and what will happen, and
+   pass an `idempotency_key`, reused only to retry that same call.
+
+**Marking a Modelo 130 quarter as filed.** `mark_tax_report_filed` (`year`,
+`quarter`, `filed_on`), `reopen_tax_report` (`year`, `quarter`) and
+`list_tax_report_filings` (optional `year` and `quarter`, not paginated).
+Factuarea does not file the model with the AEAT: the mark is the user's own
+declaration of the day they filed it, so ask for the quarter and the date instead
+of assuming today. Marking fixes the amortization quotas up to that quarter in
+the Modelo 130 already filed; a later one only adds what came after. `filed_on`
+must be after the last day of the quarter and not in the future (`422
+tax_report_filing_date_invalid`), a quarter already marked is `422
+tax_report_already_filed`, and a company under the modules regime gets the same
+rejection as when it generates the 130. `reopen_tax_report` only works on the
+**last** filed quarter of the year (`422 tax_report_reopen_blocked` otherwise,
+`404 tax_report_filing_not_found` without a mark) and lets the quotas be
+recalculated; marking again undoes it. Over MCP the Modelo 130
+(`generate_tax_report_130`, `preview_tax_report`) comes with box [02] already
+summed with the amortization; the split between invoices and amortization is shown
+only in the app.
+
+**VAT registers.** `get_vat_register_summary` (`book`: `issued`, `received` or
+`investment_goods`; `year`; optional `quarter`; `accumulated`) returns counts,
+base, tax, deductible totals and warnings without rows; `accumulated: true`
+runs from 1 January to the quarter, the figures of the official file.
+`export_vat_register` (`book`, `year`, optional `quarter`, `file_format` `xlsx`
+by default or `csv`) returns a signed, temporary URL: the file does not travel
+over MCP, so hand the user the URL as returned and tell them to use it before it
+expires. The file is always accumulated from 1 January. With `xlsx`, the official
+AEAT format, it holds the three sheets (`EXPEDIDAS`, `RECIBIDAS` and
+`BIENES-INVERSIÓN`, the last omitted when empty) and `book` is only validated;
+with `csv` you get the book requested. The row cap counts all the sheets (`422
+export_limit_exceeded`), a period without rows is `422
+insufficient_data_for_report`, an issued invoice without the recipient's
+identification stops the export (`422 vat_register_entry_incomplete`, the
+message names the invoice to fix) and an unknown book is `422
+vat_register_book_invalid`: there are no IRPF books.
 
 ## Identity & data shapes
 
