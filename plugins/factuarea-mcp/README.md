@@ -64,8 +64,8 @@ automatically to guide those calls; you can also invoke it manually:
 
 - **Connecting** via OAuth (consent with company + environment selection) or an
   API key header.
-- **Channel policy** — an API key with scope `*` reaches **664 tools**; OAuth reaches
-  **540**, because **124** sit behind scopes the consent catalog never grants —
+- **Channel policy** — an API key with scope `*` reaches **701 tools**; OAuth reaches
+  **574**, because **127** sit behind scopes the consent catalog never grants —
   account and credential administration, account
   webhooks and request logs, `verifactu:write`,
   connected stores, workforce actions taken on someone's behalf, and
@@ -74,7 +74,7 @@ automatically to guide those calls; you can also invoke it manually:
   `accounts:*`, which `*` does not cover and OAuth never grants, and the
   account-administration tools need their own scopes too; bulk import of managed
   accounts has no MCP tool.
-- **41 tool domains** with their tool counts, OAuth reach and scopes — tasks and
+- **44 tool domains** with their tool counts, OAuth reach and scopes — tasks and
   projects (deleting them is API-key only), users, notifications, the agenda and
   the PDF template library among them — plus which tools also need a plan module
   and how feature flags further narrow what's listed.
