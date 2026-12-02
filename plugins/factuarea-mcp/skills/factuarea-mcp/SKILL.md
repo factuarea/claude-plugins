@@ -829,8 +829,8 @@ How to work them:
   lost. The reorder tools go in three steps: `list_purchase_reorder_suggestions`,
   `preview_purchase_reorder_suggestions` (creates nothing, needs only
   `purchase_orders:read`) and `accept_purchase_reorder_suggestions` (one draft
-  order per supplier, skipping an article already on an open order); all take
-  `warehouse_id`. The match tools (`get_purchase_invoice_match`,
+  order per supplier, skipping an article already on an open order); the preview
+  and the acceptance take `warehouse_id`, per request and per item. The match tools (`get_purchase_invoice_match`,
   `list_purchase_invoice_match_candidates`, `link_purchase_invoice_match`,
   `unlink_purchase_invoice_match`, `reject_purchase_invoice_match`) use the
   purchase-order scopes, not those of the purchase invoice.
