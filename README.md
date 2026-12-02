@@ -2,14 +2,15 @@
 
 Official [Claude Code](https://claude.com/claude-code) plugin marketplace for
 **[Factuarea](https://factuarea.com)** — the multi-tenant invoicing SaaS for
-Spanish businesses (invoicing, quotes, contacts — customers and suppliers are
-roles of one contact — products, VeriFactu and webhooks).
+Spanish businesses (invoicing, quotes, sales and purchase orders, warehouses and
+stock, fulfilment and returns, contacts — customers and suppliers are roles of
+one contact — products, VeriFactu and webhooks).
 
 ## Two plugins, two jobs
 
 | Plugin | For | What it does |
 | --- | --- | --- |
-| [`factuarea-mcp`](./plugins/factuarea-mcp) | **Running your business** | Connects Claude Code to the **Factuarea MCP server** (`https://mcp.factuarea.com`) so Claude can call Factuarea tools directly — search/create/send invoices, manage contacts, issue transport control documents (DeCA), follow tasks and projects, check VeriFactu, configure webhooks. Authenticate via OAuth or an API-key header. One skill, on using those tools well |
+| [`factuarea-mcp`](./plugins/factuarea-mcp) | **Running your business** | Connects Claude Code to the **Factuarea MCP server** (`https://mcp.factuarea.com`) so Claude can call Factuarea tools directly — search/create/send invoices, serve sales orders, receive purchases, move stock, process returns, manage contacts, issue transport control documents (DeCA), follow tasks and projects, check VeriFactu, configure webhooks. Authenticate via OAuth or an API-key header. One skill, on using those tools well |
 | [`factuarea-api`](./plugins/factuarea-api) | **Building the integration** | Five developer skills for the code you write in your own repository: where to start, the official TypeScript and PHP SDKs, webhook receivers, auditing an existing integration, and realigning it after a contract or SDK change. **Declares no MCP server** |
 
 They are **complementary, not alternatives**.
@@ -69,11 +70,15 @@ Its skill covers:
   API-key header.
 - **Channel policy** — an API key reaches the whole catalog; OAuth uses a
   curated subset and never grants the owner-only operations (VeriFactu writes,
-  GDPR erasure, payments and stores, managed companies, API keys, privileged
-  workforce writes) to third-party apps. Live counts per domain:
-  [MCP tools](https://docs.factuarea.com/mcp/tools).
+  GDPR erasure, payments and stores, managed companies, API keys, storefront
+  credentials, privileged workforce writes) to third-party apps. Live counts per
+  domain: [MCP tools](https://docs.factuarea.com/mcp/tools).
 - **Tool domains** and their scopes, plus how plan/module and feature flags
-  further narrow what's listed.
+  further narrow what's listed — the ERP families come with Avanzado and
+  Enterprise.
+- **The ERP** — orders, goods receipts, stock transfers, fulfilment, returns and
+  the file imports, with the tools that are irreversible and need the user's
+  confirmation.
 - **Identity** — opaque `id` (UUID v7), foreign keys as `*_id`.
 - **Cursor pagination** — `{ data, has_more, next_cursor }`, no page numbers
   (the template, brand and presentation-history lists are offset lists with
@@ -108,7 +113,9 @@ Its skill covers:
 - **Authentication and environments** — the two accepted headers and which wins,
   what the `fact_test_` sandbox switches off, the `Factuarea-Version` and
   `X-RateLimit-*` response headers, and the shape of the error envelope.
-- **Recipes** that route to the right skill.
+- **Recipes** that route to the right skill — among them the purchase scanner,
+  expenses with their categories and fixed assets, and the ERP: orders, receiving
+  goods, stock, fulfilment, returns and the storefront.
 
 ### `factuarea-implement` — building the integration
 
@@ -118,7 +125,7 @@ Its skill covers:
   pagination (`has_more` / `next_cursor`; only the template, brand and
   presentation-history lists use `page` / `per_page`), `Idempotency-Key`
   on writes, and the key prefix as the only environment switch.
-- **Server-side only** — why there is no browser-safe key, and sandbox first.
+- **Server-side only** — why an integrator key is never browser-safe (the storefront's publishable key is the one credential made for a page), and sandbox first.
 - **Conditional writes and PDFs** — `If-Match`, `If-None-Match`, `202`/`304`, no-retry
   FACe submissions and omitted vs `null`, with the real SDK and CLI options. The
   PHP SDK's typed methods for the new operations are not generated yet: the recipe
@@ -151,7 +158,8 @@ Its skill covers:
 - **Breaking vs additive** by the published versioning policy, including how a
   dated `Factuarea-Version` pin changes the answer.
 - **An ordered plan** — breaking first, verified in the sandbox, with a checklist
-  for the PDF template, presentation and business-data contract.
+  for the PDF template, presentation and business-data contract and another for
+  the omnichannel ERP contract.
 
 ## Resources
 

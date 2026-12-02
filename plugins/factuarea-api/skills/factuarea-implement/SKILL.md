@@ -108,8 +108,11 @@ new Factuarea({ apiKey: process.env.FACTUAREA_API_KEY! }); // never a literal
 There is **no environment flag** — the prefix is the whole mechanism. So a
 misplaced key doesn't fail loudly, it bills the wrong company. Read it from the
 environment, never from source, and **never ship it to a browser or mobile
-client**: the API is server-to-server only. Browser code that needs Factuarea
-data calls *your* backend, which calls Factuarea.
+client**: an integrator key is for servers only. Browser code that needs Factuarea
+data calls *your* backend, which calls Factuarea. The one exception is the
+storefront shopper lane, which has its own publishable key (`sf_pk_…`) made to
+live in a page: it reaches only `storefront:read` and `storefront:write`, and the
+origins the merchant declares on it are what contain it.
 
 **Build against `fact_test_` first.** Move to `fact_live_` only when the flow is
 correct end to end.
@@ -138,7 +141,7 @@ this for you; see [Pagination](https://docs.factuarea.com/guides/pagination).
 The one exception is declared in the spec:
 `GET /v1/companies/{company}/pdf-templates` and
 `GET /v1/companies/{company}/pdf-commercial-identities` (items under `items`) and
-the four `.../presentation-history` lists (items under `data`) are offset lists. They take
+the six `.../presentation-history` lists (invoices, quotes, pro-formas, delivery notes, sales orders and purchase orders; items under `data`) are offset lists. They take
 `page` and `per_page` (at most 100) and return `meta: { page, per_page, total }`:
 read `meta.total` to stop, and do not feed them to the cursor iterator.
 
@@ -268,11 +271,25 @@ What every call must respect:
   render can complete answers `500` with its code instead of `200` with
   `state: failed`; the metadata read still shows `failed` with its `error`.
   Always handle all of them.
+- **Orders and warehouse sheets.** `sales-order` and `purchase-order` are values
+  of the library's `document_type` (always purpose `complete`, format `a4`) and
+  each has the presentation operations of a delivery note: `GET` and `PATCH` of
+  `…/{sales-orders|purchase-orders}/{id}/presentation`,
+  `GET …/presentation-history` and `POST …/presentation-revisions`. The
+  presentation is retained once, when the order leaves draft (confirming a sales
+  order, the first send of a purchase order), and the order operations carry no
+  presentation field and no precondition: assign the template first. The PDFs
+  `GET /v1/companies/{company}/sales-orders/{sales_order}/pdf` and
+  `GET /v1/companies/{company}/purchase-orders/{purchase_order}/pdf`, like the
+  warehouse sheets, answer `200` with the file in the same response, never `202`,
+  or `422 pdf_presentation_invalid` (`param` names what does not fit, `subcode` is
+  `columns_exceed_page_width` or `required_document_content_hidden`).
 - **Idempotency is mandatory** on `POST /v1/companies/{company}/pdf-template-previews`,
   `POST /v1/companies/{company}/pdf-artifacts`,
   `POST /v1/companies/{company}/pdf-artifacts/{artifact}/render` and
-  `POST /v1/companies/{company}/pdf-templates/assets`. Check `Idempotent-Replayed`
-  to know a replay.
+  `POST /v1/companies/{company}/pdf-templates/assets`, and on every operation
+  whose spec declares the header `required` (the irreversible ones and the bulk
+  writes among them). Check `Idempotent-Replayed` to know a replay.
   Retrying a `failed` artifact needs a new key.
 - **URLs as returned.** Use `publication.public_url` (only when
   `publication.state` is `ready`) and `download_url` unchanged. Publishing a public

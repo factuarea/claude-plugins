@@ -3,7 +3,9 @@
 Connects [Claude Code](https://claude.com/claude-code) to the
 **[Factuarea](https://factuarea.com) MCP server** — the Factuarea public API
 exposed as tools for invoicing, quotes, pro-formas, delivery notes, transport
-control documents (DeCA), recurring & purchase invoices, contacts — customers and
+control documents (DeCA), recurring & purchase invoices, sales orders, purchase
+orders and goods receipts, warehouses with stock transfers and reservations,
+fulfilment and carriers, returns, storefront credentials, contacts — customers and
 suppliers are roles of one contact — products, price lists, document series,
 taxes, VeriFactu (AEAT), tasks and projects, and webhooks for Spanish companies.
 
@@ -53,7 +55,9 @@ Use a `fact_test_` key for the isolated sandbox (external effects off).
 Once connected, just ask Claude to work with your Factuarea data — "list this
 quarter's unpaid invoices", "create a draft invoice for Acme S.L.", "check the
 VeriFactu chain", "add a webhook endpoint", "list the tasks assigned to me this
-week", "prepare the DeCA for tomorrow's delivery notes". The skill loads
+week", "prepare the DeCA for tomorrow's delivery notes", "show me the serving
+plan of this sales order", "what is still pending to receive on this purchase
+order", "move 20 units to the second warehouse". The skill loads
 automatically to guide those calls; you can also invoke it manually:
 
 ```text
@@ -64,28 +68,43 @@ automatically to guide those calls; you can also invoke it manually:
 
 - **Connecting** via OAuth (consent with company + environment selection) or an
   API key header.
-- **Channel policy** — an API key with scope `*` reaches **701 tools**; OAuth reaches
-  **574**, because **127** sit behind scopes the consent catalog never grants —
+- **Channel policy** — an API key with scope `*` reaches **893 tools**; OAuth reaches
+  **757**, because **136** sit behind scopes the consent catalog never grants —
   account and credential administration, account
   webhooks and request logs, `verifactu:write`,
   connected stores, workforce actions taken on someone's behalf, and
-  irreversible operations such as `delivery_notes:gdpr_forget` or
-  `automations:delete`. Managed-account tools need the privileged scope
+  irreversible operations such as `delivery_notes:gdpr_forget`,
+  `automations:delete`, `warehouses:delete` or the storefront credentials
+  (`storefront_keys:*`). Managed-account tools need the privileged scope
   `accounts:*`, which `*` does not cover and OAuth never grants, and the
   account-administration tools need their own scopes too; bulk import of managed
   accounts has no MCP tool.
-- **44 tool domains** with their tool counts, OAuth reach and scopes — tasks and
-  projects (deleting them is API-key only), users, notifications, the agenda and
+- **50 tool domains** with their tool counts, OAuth reach and scopes — tasks and
+  projects (deleting them is API-key only), the ERP families (sales orders,
+  purchase orders and goods receipts, warehouses and stock, fulfilment and
+  carriers, returns, storefront credentials), users, notifications, the agenda and
   the PDF template library among them — plus which tools also need a plan module
-  and how feature flags further narrow what's listed.
+  (the six ERP modules come with Avanzado and Enterprise) and how feature flags
+  further narrow what's listed.
 - **Discovery** — the tools you get come from `tools/list` (scopes, plan and
   modules), never from a fixed list.
+- **The ERP** — sales orders (serving plan, delivery notes per warehouse,
+  conversion to invoice), purchase orders and goods receipts (receiving plan,
+  rejections, reorder suggestions, invoice matching), warehouses, stock
+  transfers and reservations, fulfilment with carriers and shipping labels,
+  returns with refund preview, which tools are irreversible and need the user's
+  confirmation plus an `idempotency_key`, and the import of warehouses, initial
+  stock and orders from a file.
 - **PDF templates and presentation** — the template, brand, preview and artifact
   tools (`pdf_templates:read` / `pdf_templates:write`, previews also `pdfs:read`),
+  sales and purchase orders and the six warehouse sheets as part of the library,
   the public link that follows the latest shared version or pins one,
   assets as base64 (REST uses multipart), versions as `expected_version`, the `428`
   presentation precondition, `412`/`409` recovery, pending PDFs with `Retry-After`,
   `idempotency_key` on irreversible tools and no blind FACe retries.
+- **Task links to ERP documents and DeCA proposals** — tasks linked to
+  orders, receipts and stock transfers, a transport document proposed from a
+  shipment or a stock transfer, and the company-wide stock ledger.
 - **Transport control documents (DeCA)** — what the DeCA is (not a delivery
   note, an invoice or a VeriFactu record), its lifecycle (draft, issued,
   closed, cancelled, superseded; modifying an issued one adds a version), and
@@ -112,6 +131,12 @@ automatically to guide those calls; you can also invoke it manually:
   [previews and artifacts](https://docs.factuarea.com/guides/pdf-template-previews) ·
   [presentations](https://docs.factuarea.com/guides/document-presentations) ·
   [invoice business data](https://docs.factuarea.com/guides/invoice-business-data)
+- ERP: [sales orders](https://docs.factuarea.com/guides/sales-orders) ·
+  [purchasing and receiving](https://docs.factuarea.com/guides/purchasing-and-receiving) ·
+  [inventory and warehouses](https://docs.factuarea.com/guides/inventory-and-warehouses) ·
+  [fulfilment and returns](https://docs.factuarea.com/guides/fulfilment-and-returns) ·
+  [storefront](https://docs.factuarea.com/guides/storefront) ·
+  [ERP imports](https://docs.factuarea.com/guides/erp-imports)
 - Docs home: <https://docs.factuarea.com>
 - Dashboard / API keys: <https://app.factuarea.com/settings/developers/api-keys>
 - Contact: `info@factuarea.com`

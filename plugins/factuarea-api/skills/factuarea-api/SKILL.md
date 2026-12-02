@@ -1,18 +1,22 @@
 ---
 name: factuarea-api
-description: Entry point for building on the Factuarea public API — invoicing, quotes, expenses with their categories, VAT classification and fixed assets, contacts (customers and suppliers are roles of one contact), products, price lists, tax reports and VAT registers, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
+description: Entry point for building on the Factuarea public API — invoicing, quotes, expenses with their categories, VAT classification and fixed assets, sales and purchase orders, goods receipts, warehouses and stock, fulfilment, returns, the storefront, task links to ERP documents, transport control documents proposed from shipments and stock transfers, the import of warehouses, initial stock and orders, contacts (customers and suppliers are roles of one contact), products, price lists, tax reports and VAT registers, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
 ---
 
 # Integrating with Factuarea
 
-Factuarea is a multi-tenant invoicing SaaS for Spanish businesses. Its public
-API (`https://api.factuarea.com/v1`) covers invoices, quotes, pro-formas,
+Factuarea is a multi-tenant invoicing and ERP SaaS for Spanish businesses. Its
+public API (`https://api.factuarea.com/v1`) covers invoices, quotes, pro-formas,
 delivery notes, transport control documents (DeCA, `transport_documents`),
 recurring invoices and expenses (with their categories and VAT
 classification), fixed assets (`fixed_assets`, *bienes de inversión*), the
-purchase scanner (`purchase_scans`), contacts, products, price lists, document
-series, taxes, tax reports (the Modelo 130 filing mark and the VAT registers,
-`vat_registers`), VeriFactu (AEAT) and webhooks.
+purchase scanner (`purchase_scans`), sales orders, purchase orders, goods
+receipts, warehouses with stock transfers, stock reservations and stock
+availability, carriers, returns, the storefront and its credentials, the
+stock-movement ledger (`stock_movements`), the import of warehouses, initial
+stock and orders, task links to ERP documents, contacts, products, price lists,
+document series, taxes, tax reports (the Modelo 130 filing mark and the VAT
+registers, `vat_registers`), VeriFactu (AEAT) and webhooks.
 
 There is **one** party resource: `contacts`. A customer and a supplier are
 **roles** of the same contact (`roles: ["customer"]`, `roles: ["supplier"]`, and
@@ -29,6 +33,24 @@ each document are company resources too: they exist only under
 `/v1/companies/{company}/…`, never at the root. Never assume
 a resource exists because the domain suggests it should: look its exact
 operations up the same way as any other.
+
+The ERP half of that surface — sales and purchase orders, goods receipts,
+warehouses and stock, fulfilment, returns and the storefront — is newer than the
+invoicing half. It hangs off the same company axis and has six modules of its
+own (`sales_orders`, `purchase_orders`, `warehouses`, `fulfilment`, `returns` and
+`storefront_api`), all of them included from the Avanzado plan upwards: the API
+is open to every plan, but on Esencial or Profesional these operations answer
+`403 feature_not_available_in_plan`. Nothing about the rules below changes for
+it: same envelope, same cursor, same opaque ids, same idempotency. The recipe
+*"I want my shop or ERP to create orders, serve them, receive goods, move stock
+and process returns"* (below) lists its operations and what is specific to them.
+
+Some resources gained fields along the way: `editable_sections` and
+`related_documents` on a sales order, `contents` and `fragile` on a shipment
+package, `delivery_instructions` on a shipment, `tax_id` on a carrier and
+`default_warehouse_id` on a product. The `paused` value of a store `status` is
+only returned to callers that send `Factuarea-Version: 2026-11-01`; the default
+version is unchanged (`2026-06-01`).
 
 The **account model** (next section) says what `{account}` is on each route.
 
@@ -122,10 +144,18 @@ fails in production. Each one names the skill that goes deep on it.
 3. **The key prefix is the only environment switch.** There is no flag, no
    parameter, no base-URL variant. A misplaced key does not fail loudly — it
    writes to the wrong company. → `factuarea-implement`
-4. **Server-side only.** There is no browser-safe key. Client code calls *your*
-   backend, which calls Factuarea. → `factuarea-audit` (`FCT-KEY-*`)
+4. **Server-side only.** An integrator key (`fact_live_…`, `fact_test_…`) is never
+   browser-safe: client code calls *your* backend, which calls Factuarea. The one
+   credential made for a browser is the storefront **publishable** key
+   (`sf_pk_…`): it reaches only the shopper lane (`storefront:read` and
+   `storefront:write`), it is not a secret, and what contains it is the list of
+   origins the merchant declares on it. → `factuarea-audit` (`FCT-KEY-*`)
 5. **`Idempotency-Key` on every mutating request.** A retried `POST` without one
-   is a duplicate invoice. → `factuarea-implement`, `factuarea-audit`
+   is a duplicate invoice. On the operations the contract marks irreversible
+   (`x-irreversible`: confirming, closing, converting, dispatching, receiving,
+   posting or refunding an ERP document, an import, a credential rotation) it is
+   not a recommendation but a requirement: without it, `422 idempotency_key_required`.
+   → `factuarea-implement`, `factuarea-audit`
 6. **IDs are opaque UUID v7 under `id`.** Never parse them, never generate one,
    never assume they sort or that they are integers. → `factuarea-implement`
 7. **Paginate by cursor**, never by page number: `{ data, has_more,
@@ -133,7 +163,7 @@ fails in production. Each one names the skill that goes deep on it.
    `page` / `per_page` (at most 100) with `meta: { page, per_page, total }`:
    `GET /v1/companies/{company}/pdf-templates` and
    `GET /v1/companies/{company}/pdf-commercial-identities` (items under `items`)
-   and `GET /v1/companies/{company}/{invoices|quotes|proformas|delivery-notes}/{id}/presentation-history`
+   and `GET /v1/companies/{company}/{invoices|quotes|proformas|delivery-notes|sales-orders|purchase-orders}/{id}/presentation-history`
    (items under `data`). → `factuarea-implement`
 8. **Branch on `error.code`, never on the message** — messages are localised and
    will change. Log `error.request_id` on every failure. → `factuarea-audit`
@@ -177,9 +207,16 @@ fails in production. Each one names the skill that goes deep on it.
     `pdf_original_corrupt`, `pdf_original_layout_unavailable`), which is terminal
     for that PDF. Never treat a `202` body as a PDF, never prepare or render again
     to speed it up, re-read on a `409` (`pdf_presentation_conflict` or
-    `pdf_presentation_context_changed`, on any of the four documents), answer an
+    `pdf_presentation_context_changed`, on any of the four documents and on the
+    PDF of a sales order or a purchase order), answer an
     invoice's `409 pdf_legal_source_changed` with a presentation revision, and stop on
-    `410`. → `factuarea-implement`, `factuarea-audit`
+    `410`. The PDFs of sales orders and purchase orders
+    (`GET /v1/companies/{company}/sales-orders/{sales_order}/pdf`,
+    `GET /v1/companies/{company}/purchase-orders/{purchase_order}/pdf`) and the
+    warehouse sheets (returns, stock transfers, goods receipts, picking lists) are
+    the exception to the `202`: they answer `200` with the file in the same
+    response, and an order whose template cannot print it is
+    `422 pdf_presentation_invalid`. → `factuarea-implement`, `factuarea-audit`
 14. **Take URLs and tokens as returned.** `public_url`, `download_url` and
     `metadata_url` are opaque: store and hand them over unchanged, never rebuild
     them from an id (`public_url` is `null` unless `publication.state` is
@@ -193,13 +230,16 @@ fails in production. Each one names the skill that goes deep on it.
     version is the compare-and-set of the selection, not a field to invent).
     → `factuarea-audit`
 
-`Idempotency-Key` (rule 5) is **required**, not just recommended, on
+`Idempotency-Key` (rule 5) is **required**, not just recommended, wherever the
+spec declares the header parameter `required`: the irreversible operations, the
+bulk writes and, in the PDF library,
 `POST /v1/companies/{company}/pdf-template-previews`,
 `POST /v1/companies/{company}/pdf-artifacts`,
 `POST /v1/companies/{company}/pdf-artifacts/{artifact}/render` and
 `POST /v1/companies/{company}/pdf-templates/assets`; without it they answer
 `422 idempotency_key_required`. The other library and presentation writes accept
-it and should send it. A replay answers the stored result with
+it and should send it. Read the parameter of each operation in the spec rather
+than assuming. A replay answers the stored result with
 `Idempotent-Replayed: true` before any version check; the same key with a
 different body answers `422 idempotency_key_reused`, and while the first request
 is still running, `409 idempotency_key_in_use`. A new intention (for example
@@ -462,6 +502,76 @@ Expenses are the `purchase_invoices` resource (scopes `purchase_invoices:read`,
 → **`factuarea-implement`** for the calls, **`factuarea-audit`** before
 production, **`factuarea-upgrade`** if existing code relied on the implicit
 `corriente`.
+
+**"I want my shop or ERP to create orders, serve them, receive goods, move stock and process returns."**
+These are the ERP families, included from the Avanzado plan upwards (below it,
+`403 feature_not_available_in_plan`). Scopes follow the family —
+`sales_orders:*`, `purchase_orders:*`, `goods_receipts:*`, `warehouses:*`,
+`stock_transfers:*`, `stock_reservations:*`, `fulfilment:*`, `carriers:*`,
+`returns:*` and `storefront_keys:*`, each with `read` and `write`, a
+`transition` where the family has a lifecycle, and `send` and `delete` on orders —
+while the stock availability and ledger reads use `products:read`.
+
+| Group | Operations |
+| --- | --- |
+| Sales orders | `POST /v1/companies/{company}/sales-orders` · `GET /v1/companies/{company}/sales-orders/{sales_order}` · `PATCH /v1/companies/{company}/sales-orders/{sales_order}` (only what you send; once confirmed it admits delivery changes and notes, and `editable_sections` says what) · `PATCH /v1/companies/{company}/sales-orders/{sales_order}/shipping-address` · `PATCH /v1/companies/{company}/sales-orders/{sales_order}/buyer` · `POST /v1/companies/{company}/quotes/{quote}/convert-to-sales-order` and `POST /v1/companies/{company}/proformas/{proforma}/convert-to-sales-order` |
+| Serve and invoice | `GET /v1/companies/{company}/sales-orders/{sales_order}/serving-plan` (read-only) · `POST /v1/companies/{company}/sales-orders/{sales_order}/confirm` · `POST /v1/companies/{company}/sales-orders/{sales_order}/convert-to-delivery-note` · `POST /v1/companies/{company}/sales-orders/{sales_order}/convert-to-delivery-notes` (one per warehouse, all or nothing) · `POST /v1/companies/{company}/sales-orders/{sales_order}/convert-to-invoice` · `POST /v1/companies/{company}/sales-orders/{sales_order}/close` · `POST /v1/companies/{company}/sales-orders/{sales_order}/cancel` |
+| Purchasing | `POST /v1/companies/{company}/purchase-orders` · `POST /v1/companies/{company}/purchase-orders/{purchase_order}/confirm` · `POST /v1/companies/{company}/purchase-orders/{purchase_order}/send` · `GET /v1/companies/{company}/purchase-orders/{purchase_order}/receiving-plan` · `POST /v1/companies/{company}/purchase-orders/{purchase_order}/receipts` · `POST /v1/companies/{company}/goods-receipts/{goods_receipt}/post` · `GET /v1/companies/{company}/purchase-orders/{purchase_order}/match` · `POST /v1/companies/{company}/purchase-reorder-suggestions/preview` and `POST /v1/companies/{company}/purchase-reorder-suggestions/accept` |
+| Warehouses and stock | `POST /v1/companies/{company}/warehouses` · `GET /v1/companies/{company}/stock-availability` · `POST /v1/companies/{company}/stock-reservations` · `POST /v1/companies/{company}/stock-transfers`, then `POST /v1/companies/{company}/stock-transfers/{stock_transfer}/dispatch` and `POST /v1/companies/{company}/stock-transfers/{stock_transfer}/receive` · `GET /v1/companies/{company}/stock-movements` (the ledger of the whole company; `GET /v1/companies/{company}/products/{product}/stock-movements` stays as the one of a product) |
+| Fulfilment | `GET /v1/companies/{company}/delivery-notes/picking-queue` · `POST /v1/companies/{company}/delivery-notes/{delivery_note}/picking-list` · `POST /v1/companies/{company}/delivery-notes/{delivery_note}/picking-lines/{picking_line}/pick` · `POST /v1/companies/{company}/delivery-notes/{delivery_note}/packages` · `PATCH /v1/companies/{company}/delivery-notes/{delivery_note}/shipment` · `POST /v1/companies/{company}/delivery-notes/{delivery_note}/fulfilment-status` · the carrier master under `/v1/companies/{company}/carriers` |
+| Returns | `GET /v1/companies/{company}/returns/origins` · `GET /v1/companies/{company}/returns/returnable-lines` · `POST /v1/companies/{company}/returns` · `POST /v1/companies/{company}/returns/{return}/approve` · `POST /v1/companies/{company}/returns/{return}/receive` · `GET /v1/companies/{company}/returns/{return}/refund-preview` · `POST /v1/companies/{company}/returns/{return}/refund` |
+
+- **Irreversible means `Idempotency-Key` is required.** Confirming a sales order,
+  closing, cancelling or converting it, sending an order, dispatching or receiving
+  a transfer, posting a goods receipt, a refund, each import, the deletes and the
+  rotation or revocation of a storefront credential are marked `x-irreversible` in
+  the spec. Without the header they answer `422 idempotency_key_required`; with
+  it, a replay returns the stored result with `Idempotent-Replayed: true`.
+  Confirming a *purchase* order is not on that list.
+- **Quantities and amounts in responses are decimal strings** (`"10.0000"`): keep
+  them as strings or in a decimal type, never as floats.
+- **Imports.** Four entities load from a file — warehouses, opening stock
+  (`warehouse-stock`), sales orders and purchase orders — each with
+  `GET …/import/template`, `POST …/import/preview` (it writes nothing),
+  `POST …/import`, `GET …/imports/{id}` and `GET …/imports/{id}/errors.csv`, all
+  under `/v1/companies/{company}/<entity>/`. The import answers `201` when it
+  runs inside the request (up to 200 rows) or `202` when it is queued, always with
+  a `Location` to its status; rows that fail validation go to the report and never
+  stop the rest; a second import of the same entity while one runs is
+  `409 import_in_progress`.
+- **Task links and the DeCA.** The `entity_type` of a task link
+  (`GET /v1/companies/{company}/tasks/linked`,
+  `POST /v1/companies/{company}/tasks/{task}/entity-links` and the `entity_link`
+  of task creation) has fourteen values: the nine that already existed (invoices,
+  quotes, pro-formas, delivery notes, expenses, recurring invoices, contacts,
+  products and employees) plus `sales_order`, `purchase_order`, `return_order`,
+  `goods_receipt` and `stock_transfer`. `POST /v1/companies/{company}/transport-documents` (and its
+  update and modify) accepts `stock_transfer_ids` and
+  `shipments[].stock_transfer_id` and only ever proposes a **draft**: issuing is
+  its own step.
+- **Orders and the PDF library.** `sales-order` and `purchase-order` are values of
+  `document_type`, with the same presentation operations as a delivery note
+  (`GET` and `PATCH` of `…/{sales-orders|purchase-orders}/{id}/presentation`,
+  `GET …/presentation-history`, `POST …/presentation-revisions`). The
+  presentation is retained once: when a sales order is confirmed, or at the first
+  send of a purchase order. The operations of the orders take no presentation
+  field and no precondition, so choose the template first.
+- **The storefront has two lanes.** The merchant manages credentials with
+  `/v1/companies/{company}/storefront-keys` (`storefront_keys:*`; rotating and
+  revoking are irreversible). The shopper lane (`/v1/companies/{company}/storefront/…`:
+  catalog, prices, availability, session, order, payment and tracking) takes the
+  publishable key `sf_pk_…` and is meant for a browser.
+- **Tolerate what grows.** The fourteen task-link types, `sales-order` and
+  `purchase-order` in the presentation `document_type`, new stock movement
+  `reason` values (`initial`, `stock_transfer_cancelled`) and the `paused` store
+  status are additive values: an exhaustive `switch` with no default breaks on
+  them.
+
+The ERP publishes its own events (`sales_order.confirmed`, `purchase_order.overdue`
+and the families of warehouses, transfers, reservations, fulfilment and returns):
+take their names from the event catalog, not from memory.
+→ **`factuarea-implement`** for the calls, **`factuarea-webhooks`** for the
+receiver, **`factuarea-audit`** before production.
 
 **"What do the docs say about X?"** Stay here: `factuarea docs grep "X"` to find
 the sections, `factuarea docs get <path>` to read one whole. Quote what it says;
