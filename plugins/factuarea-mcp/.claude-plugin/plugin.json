@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "factuarea-mcp",
-  "description": "Connects Claude Code to the Factuarea MCP server: invoicing, quotes, contacts (customers and suppliers are roles of one contact), products, transport control documents (DeCA), tasks and projects, VeriFactu and webhooks for Spanish businesses, exposed as tools over OAuth or an API key.",
-  "version": "0.4.0",
+  "description": "Connects Claude Code to the Factuarea MCP server: invoicing, quotes, sales and purchase orders, warehouses and stock, fulfilment and returns, contacts (customers and suppliers are roles of one contact), products, transport control documents (DeCA), tasks and projects, VeriFactu and webhooks for Spanish businesses, exposed as tools over OAuth or an API key.",
+  "version": "0.5.0",
   "author": {
     "name": "Factuarea",
     "email": "info@factuarea.com",
@@ -21,6 +21,9 @@
     "tasks",
     "projects",
     "deca",
+    "erp",
+    "orders",
+    "warehouses",
     "spain",
     "oauth"
   ]
