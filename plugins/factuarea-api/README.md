@@ -59,7 +59,9 @@ They load by context; you can also invoke one by name, e.g.
 - **Authentication and environments** — the two accepted headers and which wins,
   what the `fact_test_` sandbox switches off, the `Factuarea-Version` and
   `X-RateLimit-*` response headers, and the shape of the error envelope.
-- **Recipes** that route to the right skill.
+- **Recipes** that route to the right skill — among them the purchase scanner,
+  expenses with their categories and fixed assets, and the ERP: orders, receiving
+  goods, stock, fulfilment, returns and the storefront.
 
 ### `factuarea-implement` — building the integration
 
@@ -69,7 +71,7 @@ They load by context; you can also invoke one by name, e.g.
   pagination (`has_more` / `next_cursor`; only the template, brand and
   presentation-history lists use `page` / `per_page`), `Idempotency-Key`
   on writes, and the key prefix as the only environment switch.
-- **Server-side only** — why there is no browser-safe key, and sandbox first.
+- **Server-side only** — why an integrator key is never browser-safe (the storefront's publishable key is the one credential made for a page), and sandbox first.
 - **Conditional writes and PDFs** — `RequestConfig.ifMatch` / `ifNoneMatch` /
   `noRetry` / `onResponse` and the `BinaryOrJsonResponse` union in the Node SDK,
   `--if-match`, `--if-none-match`, `--show-etag` and `--null-<field>` in the CLI,
@@ -108,7 +110,9 @@ They load by context; you can also invoke one by name, e.g.
   for the PDF template, presentation and business-data contract (`pdf()` as a
   union in Node, typed bodies, conditional `428` that is ignored while revisioned
   presentation is inactive, `signed_at` deprecated, `pdf_presentation_not_ready`
-  as `422`, `publication_context`, offset lists).
+  as `422`, `publication_context`, offset lists), and another for the omnichannel
+  ERP contract (module and plan gating, the enumerations that grow, the main
+  template covering the order types, `Idempotency-Key` on irreversible operations).
 
 ## PDF templates, presentation and business data
 

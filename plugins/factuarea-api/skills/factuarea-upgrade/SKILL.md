@@ -212,6 +212,33 @@ the published spec; if the pinned SDK lacks them, say so and cite the operation 
 `METHOD /path` rather than inventing a method. Announcement of the change:
 <https://docs.factuarea.com/changelog>.
 
+## Upgrading to the omnichannel ERP contract
+
+This release takes the public contract to 969 operations over 774 paths. It adds
+the ERP families — sales orders, purchase orders and goods receipts, warehouses,
+stock transfers, reservations and availability, fulfilment with carriers,
+returns, the storefront and its credentials, four file imports and the
+stock-movement ledger — all on the company axis, and removes or renames nothing
+that was already published. Almost everything is additive; what can still change
+what existing code sees is below. Check each point against the user's code, with
+a `file:line`:
+
+| # | What changed | Who it breaks | What to look for |
+| --- | --- | --- | --- |
+| 1 | The ERP operations belong to six modules (sales orders, purchase orders, warehouses, fulfilment, returns and the storefront API) included from the Avanzado plan upwards. | Code that calls them on a company with a lower plan. | `403 feature_not_available_in_plan`: it is the plan, not a scope or a bug, and no retry fixes it. |
+| 2 | Delivery notes carry a shipment summary (`fulfilment_status`, `fulfilment_status_label`, `carrier`, `expected_delivery_date`, `packages_reference`, `tracking_url`) and their list takes `external_id`, `fulfilment_status` and `carrier_id` filters (each with its `[in]` variant). Stock movements carry `warehouse_id` and `warehouse_name`; the preview of a base-unit replacement adds `warehouse_stock`; the tax in-use check counts `used_by.sales_order_lines`. | Strict deserializers that reject unknown fields. | Models of those responses built with closed schemas. |
+| 3 | Enumerations grow: the `entity_type` of a task link goes from nine to fourteen values; the `document_type` of a presentation selection gains `sales-order` and `purchase-order`; stock movement `reason` gains `initial` and `stock_transfer_cancelled`; the `discard_reason` filter of integration events gains `storefront_order_payment` and `interposed_order_not_creatable`. | Exhaustive `switch` / union types with no default (breaking-for-you, per step 4). | Status, type and reason switches on those fields. |
+| 4 | A store with status `paused` is returned as such only to callers that send `Factuarea-Version: 2026-11-01`; with the default version it reads as `active`. | Code that branches on the store status, and anyone who pins the newer version. | Pin and status handling together: after moving the pin, `paused` becomes a value to handle. |
+| 5 | The main template of the company must be able to render all six document types of the library. | Code that sets or publishes as main a template restricted to invoices, quotes, pro-formas and delivery notes. | `422 invalid_pdf_template_configuration` (`param`: `company_template_id`, `supported_purposes` or `replacements`). Publish a revision that adds `sales-order` and `purchase-order` to `supported_types`, each with `["complete"]` in `supported_purposes`. |
+| 6 | Quotes, pro-formas, delivery notes, invoices and returns carry the sales order they relate to, and the payloads of the invoice, quote, pro-forma and delivery note events carry it too; an invoice issued from a sales order is dated the day it is issued. | Code that compares payloads field by field, or that expects the invoice date to follow the order. | Payload validators and any date copied from the order. |
+| 7 | Operations marked irreversible (`x-irreversible`) require `Idempotency-Key`. | Callers of the new ERP operations that send no key. | `422 idempotency_key_required`: check that the pinned SDK, or your own client, sends one on those calls. |
+
+Also additive: the limits of every field and the exact `code`, `subcode` and
+`param` of the `422`, `404` and `409` answers of the base and ERP operations are
+now published in the spec. Code that sent a value outside a limit and got away
+with it should be read against them; the inventory of operations and schemas
+comes from the live spec, not from this table.
+
 ## Step 5 — The report
 
 Group by class, breaking first, and inside each group order by dependency: what

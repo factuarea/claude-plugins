@@ -168,12 +168,15 @@ code that runs in a browser or mobile client — React/Vue/Svelte components, an
 under a client bundle, `"use client"` files, inline `<script>`.
 **Does not fire when** the key is read from a server-only environment variable in
 server-side code (Node server, API route/handler, Laravel controller, serverless
-function, worker).
+function, worker), nor for a storefront **publishable** key (`sf_pk_…`): it is the
+credential made for a browser, reaches only the shopper lane and is contained by
+the origins the merchant declares on it. Check it is not an integrator key in
+disguise: the shopper lane never needs a `fact_live_…`/`fact_test_…` key.
 **Fix:** delete the key from client code and **rotate it immediately — it must be
 considered compromised**. Move the call to your backend and have the client call
-your own endpoint. The Factuarea API is server-to-server; there is no browser-safe
-key. Report this even if the key looks like a placeholder, and even if it's a
-`fact_test_` key: sandbox keys are still credentials.
+your own endpoint. An integrator key is server-to-server; it is never
+browser-safe. Report this even if the key looks like a placeholder, and even if
+it's a `fact_test_` key: sandbox keys are still credentials.
 
 ### FCT-KEY-002 · CRITICAL · Credential committed to the repository
 
