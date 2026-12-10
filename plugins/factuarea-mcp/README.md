@@ -12,9 +12,15 @@ taxes, VeriFactu (AEAT), tasks and projects, and webhooks for Spanish companies.
 The plugin ships two things:
 
 - the **MCP server** declaration (`https://mcp.factuarea.com`, HTTP
-  transport), so Claude can call Factuarea tools directly; and
+  transport) — the full server, with the whole tool catalog — so Claude can call
+  Factuarea tools directly; and
 - a **skill** that gives Claude the context to use them well — scopes, cursor
   pagination, UUID v7 identity, the error envelope, and test (sandbox) mode.
+
+The titles, descriptions, prompts and resources of the tools are in English.
+Error messages still come back in Spanish, so branch on the error `code`, never
+on the message. A compact server for clients with little context is available
+separately: see [Compact alternative: `/core`](#compact-alternative-core).
 
 ## Install
 
@@ -46,9 +52,28 @@ claude mcp add --transport http factuarea https://mcp.factuarea.com \
 ```
 
 The canonical endpoint is the root `https://mcp.factuarea.com`; the older
-`https://mcp.factuarea.com/mcp` keeps working as a compatibility alias.
+`https://mcp.factuarea.com/mcp` keeps working as a compatibility alias. Both
+serve the full catalog: the plugin does not connect the compact server below and
+has no Code Mode.
 
 Use a `fact_test_` key for the isolated sandbox (external effects off).
+
+## Compact alternative: `/core`
+
+For clients with little context, Factuarea also publishes a compact server at
+`https://mcp.factuarea.com/core`: a short catalog of the most used tools plus
+**Code Mode**, five tools to search the catalog, describe one tool and run
+read, write or destructive scripts, so Claude can find any tool of the full
+catalog and chain several of them in one short script instead of loading every
+schema up front. It keeps the same scopes, plan and module checks, idempotency
+keys and company isolation as the full server. Add it as a separate server:
+
+```bash
+claude mcp add --transport http factuarea-core https://mcp.factuarea.com/core
+```
+
+The plugin keeps connecting the full server. Code Mode, the recipes and the dry
+run are documented at <https://docs.factuarea.com/mcp/code-mode>.
 
 ## Use it
 

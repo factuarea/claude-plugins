@@ -62,7 +62,10 @@ claude mcp add --transport http factuarea https://mcp.factuarea.com \
 
 Use a `fact_test_` key for the isolated sandbox (external effects off). The
 canonical endpoint is the root `https://mcp.factuarea.com`; the older
-`https://mcp.factuarea.com/mcp` keeps working as a compatibility alias.
+`https://mcp.factuarea.com/mcp` keeps working as a compatibility alias. The
+plugin connects this full server; for clients with little context, the compact
+server `https://mcp.factuarea.com/core` with Code Mode is an
+[alternative](./plugins/factuarea-mcp/README.md#compact-alternative-core).
 
 Its skill covers:
 
