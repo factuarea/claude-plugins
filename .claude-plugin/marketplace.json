@@ -11,7 +11,7 @@
       "name": "factuarea-mcp",
       "source": "./plugins/factuarea-mcp",
       "description": "Connects Claude Code to the Factuarea MCP server: invoicing, quotes, sales and purchase orders, warehouses and stock, fulfilment and returns, contacts (customers and suppliers are roles of one contact), products, transport control documents (DeCA), tasks and projects, VeriFactu and webhooks for Spanish businesses, exposed as tools over OAuth or an API key. Tool texts are in English.",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "author": {
         "name": "Factuarea",
         "email": "info@factuarea.com"
