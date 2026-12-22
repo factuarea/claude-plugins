@@ -199,10 +199,12 @@ write the handler:
   `deleted`; the `data.object` of `bank_transaction.categorized` is the
   classification, not the movement.
 - `sepa_batch.returned` carries the whole remittance, once per returned item.
-- `bank_payment.*` shows the order as it is at delivery time: read its `status`.
+- `bank_payment.*` shows the order as it reads when the event is processed, not
+  as it was when it happened: go by its `status`.
 
-Payloads minimise data: third-party IBANs come masked, there are no balances and
-a payment's `authorization_url` is always `null`.
+Payloads minimise data: IBANs come masked (your own account's too in
+`bank_account.*`), there are no balances and a payment's `authorization_url` is
+always `null`.
 
 ## Acknowledge fast, work later
 

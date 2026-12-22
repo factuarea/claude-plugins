@@ -673,13 +673,17 @@ Banking and treasury, all on the company axis, in the modules `banking` and
   IBAN of a third party comes back masked; the complete one leaves only in the
   mandate PDF (`GET /v1/companies/{company}/sepa-mandates/{sepa_mandate}/pdf`) and
   in the batch file (`GET /v1/companies/{company}/sepa-batches/{sepa_batch}/file`).
+  The `iban` that
+  `POST /v1/companies/{company}/bank-connections/{connection}/accounts/{account}/link`
+  returns is `null` without `bank_connections:read`.
 - **Files are `multipart/form-data`.** A statement is imported in two steps:
   `POST /v1/companies/{company}/bank-statements/import/preview` writes nothing and
   `POST /v1/companies/{company}/bank-statements/import` creates all or nothing,
   and repeating it duplicates nothing. Attachments are uploaded to
   `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/attachments`.
-  Send an `Idempotency-Key` on all three. The signed document of a mandate is
-  not one of them: it is uploaded from the web application, and
+  Send an `Idempotency-Key` on all three, and a fresh one every time you preview
+  again: a repeated key returns the earlier report. The signed document of a
+  mandate is not one of them: it is uploaded from the web application, and
   `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/evidence` only
   records `signed_on` and `signed_place`.
 - **Keep secrets at the moment they arrive, and out of logs.** The `secret` and
@@ -696,8 +700,14 @@ Banking and treasury, all on the company axis, in the modules `banking` and
   bank); a result other than `match` has to be accepted in `payee_decisions`.
   Creating the order moves no money until the holder authorizes it at their
   bank, and a batch also needs the approval of a second person
-  (`POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`).
+  (`POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`). A
+  remittance has to be issued before it can be paid: a `draft` one answers
+  `422 bank_payment_remittance_not_payable`.
 - **Details that are easy to get wrong.**
+  - A bank connection is granted only when
+    `GET /v1/companies/{company}/bank-connections/authorizations/{authorization}`
+    shows `completed_at`: `status` `completed` also covers a rejected or replaced
+    authorization.
   - A manual cash movement (`POST /v1/companies/{company}/bank-transactions`) takes
     `category_id` only on an outflow and has no value date of its own: it is the
     operation date, and a `value_date` you send is ignored.

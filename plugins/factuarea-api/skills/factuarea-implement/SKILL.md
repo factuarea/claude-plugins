@@ -259,9 +259,12 @@ integrations there:
   or keep them longer than that. The secret of a link is never readable again; a
   payment still in `pending_sca` does return its `authorization_url` when read.
   The bank `url` of `POST /v1/companies/{company}/bank-connections/authorizations`
-  also comes only in its `201`.
+  also comes only in its `201`. The consent was granted only when
+  `GET /v1/companies/{company}/bank-connections/authorizations/{authorization}`
+  shows `completed_at`: `status` `completed` also covers a rejected one.
 - **Statement import is two `multipart/form-data` calls**, each with its own
-  `Idempotency-Key`: `POST /v1/companies/{company}/bank-statements/import/preview`
+  `Idempotency-Key` (a fresh one on every new preview: a repeated key returns
+  the earlier report): `POST /v1/companies/{company}/bank-statements/import/preview`
   has no effects, and `POST /v1/companies/{company}/bank-statements/import`
   confirms with the same file and fields. A statement that doesn't add up is not
   an error in the preview: `200` with `balance_check: "mismatch"`,
@@ -271,7 +274,9 @@ integrations there:
   `POST /v1/companies/{company}/bank-payments/verify-payees` first (each call is a
   paid query to the bank). Anything but `match` is the person's decision, sent in
   `payee_decisions` (`expense_id`, `accepted_outcome`). The order moves no money
-  until the holder authorizes it at the bank. A batch (`remittance_id`) also needs
+  until the holder authorizes it at the bank. A batch (`remittance_id`, an issued
+  remittance: a `draft` one answers `422 bank_payment_remittance_not_payable`)
+  also needs
   **a second person** on
   `POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`: people
   count, not keys, so another key of whoever ordered it gets

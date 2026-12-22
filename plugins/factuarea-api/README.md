@@ -106,7 +106,7 @@ They load by context; you can also invoke one by name, e.g.
   presentation, artifacts, FACe, signature, ZIP, headers and errors); flows the
   integration does not use are reported as "not used". The same seven families
   cover banking: an irreversible operation sent without `Idempotency-Key` or
-  retried with a new one, and a one-time secret (a mandate signature link, a
+  retried with a new one, and a secret (the one-time mandate signature link, a
   payment authorisation URL) stored or logged.
 - **Findings with a severity, a `file:line` and a concrete fix** — and explicit
   exemptions per rule, so code that already does the right thing isn't flagged.

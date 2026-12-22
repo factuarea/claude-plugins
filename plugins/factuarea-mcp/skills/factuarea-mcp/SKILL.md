@@ -1003,7 +1003,9 @@ The `banking` module governs this surface, and `sepa_remittances` the mandates
 and remittances (see the module table above). Amounts are decimal strings (for
 example `"125.40"`): read them as decimals, never as floats. Ids are UUID v7.
 These tools return a third party's IBAN masked, as `****` and its last four
-characters; the company's own account IBAN comes back complete.
+characters; the company's own account IBAN comes back complete (except from
+`link_bank_connection_account`, where `iban` is `null` to a credential without
+`bank_connections:read`).
 **There is no sandbox**: test companies cannot use banking, so never propose
 rehearsing it with a `fact_test_` key or a test consent. **An OAuth session can
 write things it cannot read**: accounts, statements, movements, suggestions,
@@ -1126,7 +1128,9 @@ blind. Names are as in `tools/list`; read each input schema before calling.
   `422 bank_payee_verification_changed` when the bank now answers worse than what
   was accepted, and `422 bank_payee_verification_unavailable` when the bank
   cannot check a payee or returns no check, and nothing is ordered. A batch (an
-  issued payment remittance, sent as `remittance_id`) needs two different people:
+  issued payment remittance, sent as `remittance_id`; a `draft` one answers
+  `422 bank_payment_remittance_not_payable`, so issue it first with
+  `issue_sepa_batch`, which is irreversible) needs two different people:
   creating it counts as the first approval and `approve_bank_payment` is the
   second. An API key counts as the person who created it, so another key of
   whoever ordered the batch adds no approval. Money moves only once the account
@@ -1139,7 +1143,9 @@ blind. Names are as in `tools/list`; read each input schema before calling.
   records the payment of the expense: reconciliation writes it when the movement arrives, so do not register it as
   well. `start_bank_connection` and `reauthorize_bank_connection` return the bank
   URL that the account holder opens to grant consent (a retry does not return it
-  again); follow it with `get_bank_connection_authorization`.
+  again); follow it with `get_bank_connection_authorization`: the consent was
+  granted only when `completed_at` is set, because `status` `completed` also
+  covers a rejected or replaced authorization.
   `revoke_bank_connection` is irreversible: the connection cannot be reconnected,
   though movements and balances stay. Consent expires and is renewed with
   `reauthorize_bank_connection`. `sync_bank_connection` is rate limited
