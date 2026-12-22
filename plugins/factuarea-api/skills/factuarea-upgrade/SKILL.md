@@ -286,7 +286,7 @@ test expense.
 SDK method names for the new operations exist only in versions regenerated from
 the published spec; if the pinned SDK lacks them, say so and cite the operation as
 `METHOD /path` rather than inventing a method. Announcement of the change:
-<https://docs.factuarea.com/changelog>.
+<https://docs.factuarea.com/changelog/banking-treasury-public-api>.
 
 ## Step 5 — The report
 

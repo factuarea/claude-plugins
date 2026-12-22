@@ -169,7 +169,7 @@ Its skill covers:
 - **Seven rule families** — webhook signature, idempotency, API-key exposure, error
   handling by `code`, rate limits, document lifecycle, conditional writes and PDF
   downloads. The same families cover banking: idempotency on its irreversible
-  operations, and exposure of its one-time secrets (a mandate signature link, a
+  operations, and exposure of its secrets (the one-time mandate signature link, a
   payment authorisation URL).
 - **A CE01 to CE25 checklist** for the client flows of the PDF template contract,
   each with its own severity; flows the integration does not use are "not used".

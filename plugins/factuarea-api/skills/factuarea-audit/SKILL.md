@@ -231,7 +231,7 @@ while the code believes it is in test.
 an error report, or an exception message.
 **Fix:** redact before logging. Log `request_id` instead — that's what support needs.
 
-### FCT-KEY-005 · HIGH · One-time bank secret stored or logged
+### FCT-KEY-005 · HIGH · Bank signature link or authorization URL stored or logged
 
 **Fires when** one of these reaches a log, an error report, the database in clear
 text or a shared cache, or when the code rebuilds it from the state of the
