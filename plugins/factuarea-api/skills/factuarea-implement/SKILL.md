@@ -65,6 +65,10 @@ for await (const inv of await factuarea.invoices.list(company, { status: "paid" 
 }
 ```
 
+Bank and treasury methods exist only in a release regenerated from the final
+contract: while your installed version lacks one, cite the operation as
+`METHOD /path` and never invent a method name.
+
 ### PHP
 
 ```bash
@@ -89,6 +93,10 @@ foreach ($response->paginatedList?->data ?? [] as $invoice) {
 `FactuareaClient::create()` is the entry point — it wires Bearer auth, retries
 and the automatic idempotency hook. Don't build the underlying generated client
 directly unless the user needs to override transport.
+
+Here too, bank and treasury methods exist only in a release regenerated from the
+final contract: until yours has them, cite the operation as `METHOD /path`,
+invent no method name and use the helpers described further down.
 
 ## Contract invariants you must get right
 
@@ -161,6 +169,20 @@ true retries of the same call: reusing it with a *different* body is a `422`
 running is a `409` (`idempotency_key_in_use`): wait and retry. See
 [Idempotency](https://docs.factuarea.com/guides/idempotency).
 
+**Bank and treasury irreversibles.** Reconciling or undoing a reconciliation,
+issuing or cancelling a SEPA remittance, ordering or approving a bank payment and
+revoking a bank connection can't be taken back, nor can any other banking
+operation the spec marks `x-irreversible` (all of them declare the header as
+required). The SDKs attach a key and reuse it across the retries of **one** call,
+but that is not a confirmation: **the person confirms before the call**, told the
+concrete consequence (which documents get paid, how much leaves which account,
+what stops working). Create one key for that intent, store it with the decision
+and send it on every attempt you make yourself: `{ idempotencyKey }` in
+TypeScript, `--idempotency-key` in the CLI, `idempotencyKey:` or the header in
+PHP. A new key is a new intent, so calling again without it can pay twice. On raw
+HTTP, creating and approving a payment without the header answer
+`422 idempotency_key_required` from day one; send it on all the others too.
+
 ### Errors: branch on `code`, never on the message
 
 Failures return a normalized envelope:
@@ -200,6 +222,64 @@ Issued documents are fiscal records under Spanish law, not editable rows. Don't
 transition (send, mark as paid, void, accept, convert). An issued invoice is
 corrected with a **rectificativa**, never edited or deleted. See
 [Annul vs correct](https://docs.factuarea.com/guides/annul-vs-correct).
+
+### Banking: previews, one-time secrets and files
+
+Bank and treasury operations hang off the company axis like the rest. What breaks
+integrations there:
+
+- **No sandbox.** A `fact_test_` key answers
+  `403 module_not_available_in_sandbox`: build against the schemas of the spec
+  with your own stubs, and make the first live calls reads.
+- **Privileged scopes.** `*` doesn't cover `bank_connections:connect`,
+  `bank_payments:read` or `bank_payments:write`: a key lists them by name. Keep
+  that key in your own server-side process, never in a browser nor in a service
+  shared with other users or teams.
+- **Preview, then reconcile.**
+  `POST /v1/companies/{company}/bank-reconciliations/preview` writes nothing: send
+  the reconciliation body plus `bank_transaction_id`, show the person `plan[]`
+  (what would be written and what stays pending) and only then call
+  `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/reconcile`.
+- **Batches are asynchronous.**
+  `POST /v1/companies/{company}/bank-reconciliation-batches` answers `202` with
+  `Location`; poll `GET /v1/companies/{company}/bank-reconciliation-batches/{batch}`
+  until `status` is `completed` or `failed`. `completed` doesn't mean every item
+  worked: read `failed` and `errors[]`.
+- **Money is a decimal string** (`"188.22"`, `"-312.50"`), never a float, in
+  requests and responses. Compute with a decimal type or integer cents.
+- **Third-party IBANs arrive masked** (`iban_masked`, `creditor_iban_masked`:
+  `****` and four characters). Don't expect the full one and don't rebuild it.
+- **One-time secrets.**
+  `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link` (and
+  `…/regenerate`, which kills the previous link) returns `secret` and `url`;
+  `POST /v1/companies/{company}/bank-payments` returns `authorization_url`. Take
+  them from that first response — the idempotent repetition returns them as
+  `null` — and use them right away: email the link with `…/signature-link/send`
+  (`secret`, `recipient_email`), redirect the holder to the bank. Never log them
+  or keep them longer than that. The secret of a link is never readable again; a
+  payment still in `pending_sca` does return its `authorization_url` when read.
+  The bank `url` of `POST /v1/companies/{company}/bank-connections/authorizations`
+  also comes only in its `201`.
+- **Statement import is two `multipart/form-data` calls**, each with its own
+  `Idempotency-Key`: `POST /v1/companies/{company}/bank-statements/import/preview`
+  has no effects, and `POST /v1/companies/{company}/bank-statements/import`
+  confirms with the same file and fields. A statement that doesn't add up is not
+  an error in the preview: `200` with `balance_check: "mismatch"`,
+  `blocked_reason` and `can_confirm: false`. Show it and stop: confirming answers
+  `422 statement_balance_mismatch`, writes nothing and must not be retried.
+- **Verify, then pay.** Call
+  `POST /v1/companies/{company}/bank-payments/verify-payees` first (each call is a
+  paid query to the bank). Anything but `match` is the person's decision, sent in
+  `payee_decisions` (`expense_id`, `accepted_outcome`). The order moves no money
+  until the holder authorizes it at the bank. A batch (`remittance_id`) also needs
+  **a second person** on
+  `POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`: people
+  count, not keys, so another key of whoever ordered it gets
+  `422 bank_payment_approval_not_allowed`.
+- **Loans.** Edit one with `PATCH /v1/companies/{company}/bank-loans/{loan}` and a
+  JSON body. To replace its schedule with the bank CSV, send a `POST` to that same
+  URL as `multipart/form-data` with `_method=PATCH` and `schedule_file`; a real
+  `PATCH` carrying multipart answers `415`.
 
 ## Conditional writes, PDF downloads and document presentation
 
@@ -343,6 +423,10 @@ switch (res.kind) {
 (`noRetry`): the SDK does not retry a transport failure, because the outcome at FACe
 may be unknown. Do not wrap them in your own retry loop.
 
+Bank and treasury methods exist only in a release regenerated from the final
+contract: until the pinned one has them, cite the operation as `METHOD /path`,
+call it through the generic client and don't invent a method.
+
 ### CLI (`factuarea`)
 
 - Operations that declare conditional headers get `--if-match` and
@@ -366,6 +450,9 @@ may be unknown. Do not wrap them in your own retry loop.
   `Idempotency-Key` is generated automatically (override with
   `--idempotency-key`). The command group name follows the spec tag: use
   `factuarea --help` or `factuarea docs search` to find it.
+- Bank and treasury commands exist only in a CLI release regenerated from the
+  final contract: while yours lacks them, cite the operation as `METHOD /path`
+  and don't invent a command.
 
 ### PHP (`factuarea/factuarea-php`)
 
@@ -416,6 +503,14 @@ you meanwhile, all in `Factuarea\Sdk\Custom\`:
 - **Statuses with a typed error.** `428`, `409`, `410` and `412` arrive as
   `ErrorThrowable` (declared codes) or `APIException`; branch on the code in
   `container->error->code` or in `json_decode($e->body)`.
+
+Bank and treasury operations go the same way as the other new ones: their typed
+methods exist only in a release regenerated from the final contract, so until
+yours has them cite them as `METHOD /path`, invent no method, and use
+`RawRequest` (with your own `Idempotency-Key` header on an irreversible: it never
+retries), `ResponseMeta` for status and `Retry-After`, `RequestOverrides` for an
+explicit `null` or an extra header and `NoRetry` to stop the `429`/`5xx` retries
+of a generated call.
 
 `examples/document-templates.php` in the SDK repository shows these calls. Method
 names after the regeneration follow the usual rule (the `operationId` in camel

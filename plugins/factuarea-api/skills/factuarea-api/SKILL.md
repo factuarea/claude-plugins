@@ -1,6 +1,6 @@
 ---
 name: factuarea-api
-description: Entry point for building on the Factuarea public API — invoicing, quotes, expenses with their categories, VAT classification and fixed assets, sales and purchase orders, goods receipts, warehouses and stock, fulfilment, returns, the storefront, task links to ERP documents, transport control documents proposed from shipments and stock transfers, the import of warehouses, initial stock and orders, contacts (customers and suppliers are roles of one contact), products, price lists, tax reports and VAT registers, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
+description: Entry point for building on the Factuarea public API — invoicing, quotes, expenses with their categories, VAT classification and fixed assets, sales and purchase orders, goods receipts, warehouses and stock, fulfilment, returns, the storefront, task links to ERP documents, transport control documents proposed from shipments and stock transfers, the import of warehouses, initial stock and orders, contacts (customers and suppliers are roles of one contact), products, price lists, tax reports and VAT registers, bank accounts, statements and transactions, bank connections, reconciliation, SEPA mandates and batches, treasury and payment orders, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
 ---
 
 # Integrating with Factuarea
@@ -16,7 +16,9 @@ availability, carriers, returns, the storefront and its credentials, the
 stock-movement ledger (`stock_movements`), the import of warehouses, initial
 stock and orders, task links to ERP documents, contacts, products, price lists,
 document series, taxes, tax reports (the Modelo 130 filing mark and the VAT
-registers, `vat_registers`), VeriFactu (AEAT) and webhooks.
+registers, `vat_registers`), banking and treasury (bank accounts, statements and
+transactions, bank connections, reconciliation, SEPA mandates and batches, cash
+forecast and bank payments), VeriFactu (AEAT) and webhooks.
 
 There is **one** party resource: `contacts`. A customer and a supplier are
 **roles** of the same contact (`roles: ["customer"]`, `roles: ["supplier"]`, and
@@ -44,6 +46,17 @@ is open to every plan, but on Esencial or Profesional these operations answer
 it: same envelope, same cursor, same opaque ids, same idempotency. The recipe
 *"I want my shop or ERP to create orders, serve them, receive goods, move stock
 and process returns"* (below) lists its operations and what is specific to them.
+
+Banking and treasury hang off the same company axis. Their module is `banking`,
+in every plan from Esencial up; SEPA mandates and batches are the module
+`sepa_remittances`, from Profesional up. Plans differ in their caps, in the
+order Esencial / Profesional / Avanzado / Enterprise: linked bank accounts
+1 / 3 / 8 / no cap; own bank rules 0 / 25 / 100 / no cap; AI category
+suggestions a month 50 / 500 / 1500 / no cap; SEPA mandates none / 250 / 1000 /
+no cap; SEPA batches a month none / 12 / 60 / no cap; bank payment lines a month
+0 / 50 / 250 / no cap. Test keys do not reach any of it. The recipe *"I want to
+read bank statements, reconcile movements, collect or pay with SEPA, or see my
+cash forecast"* (below) lists its operations and what is specific to them.
 
 Some resources gained fields along the way: `editable_sections` and
 `related_documents` on a sales order, `contents` and `fragile` on a shipment
@@ -573,6 +586,155 @@ take their names from the event catalog, not from memory.
 → **`factuarea-implement`** for the calls, **`factuarea-webhooks`** for the
 receiver, **`factuarea-audit`** before production.
 
+**"I want to read bank statements, reconcile movements, collect or pay with SEPA, or see my cash forecast."**
+Banking and treasury, all on the company axis, in the modules `banking` and
+`sepa_remittances` (plans and caps above).
+
+| Group | Operations |
+| --- | --- |
+| Accounts and connections | `GET /v1/companies/{company}/bank-accounts` · `POST /v1/companies/{company}/bank-accounts` · `PATCH /v1/companies/{company}/series/{series}/collection-account` · `PATCH /v1/companies/{company}/invoices/{invoice}/collection-account` · `GET /v1/companies/{company}/bank-institutions` · `POST /v1/companies/{company}/bank-connections/authorizations` · `GET /v1/companies/{company}/bank-connections/{connection}/accounts` · `POST /v1/companies/{company}/bank-connections/{connection}/accounts/{account}/link` (here `{account}` is an account of that connection, not yours) · `POST /v1/companies/{company}/bank-connections/{connection}/sync` |
+| Statements and import | `POST /v1/companies/{company}/bank-statements/import/preview` · `POST /v1/companies/{company}/bank-statements/import` · `GET /v1/companies/{company}/bank-statements` · `GET /v1/companies/{company}/bank-statements/{bank_statement}` |
+| Transactions and attachments | `GET /v1/companies/{company}/bank-transactions` (filters by `status`, `direction`, amounts, dates, `q`, `tag` and `proposal`) · `GET /v1/companies/{company}/bank-transactions/{bank_transaction}` · `POST /v1/companies/{company}/bank-transactions` (manual cash movement) · `PATCH /v1/companies/{company}/bank-transactions/{bank_transaction}` · `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/split` · `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/ignore` · `POST /v1/companies/{company}/bank-transactions/export` · `GET /v1/companies/{company}/bank-transactions/{bank_transaction}/attachments` · `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/attachments` |
+| Reconciliation | `GET /v1/companies/{company}/bank-transactions/{bank_transaction}/reconciliation-suggestions` · `POST /v1/companies/{company}/bank-reconciliations/preview` (writes nothing) · `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/reconcile` · `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/unreconcile` · `GET /v1/companies/{company}/bank-transactions/{bank_transaction}/allocations` · `POST /v1/companies/{company}/bank-reconciliation-batches` · `GET /v1/companies/{company}/bank-reconciliation-batches/{batch}` |
+| Rules and expense capture | `GET /v1/companies/{company}/bank-rules` · `POST /v1/companies/{company}/bank-rules` · `PUT /v1/companies/{company}/bank-rules/order` · `GET /v1/companies/{company}/bank-rule-proposals` · `POST /v1/companies/{company}/bank-transactions/suggest-categories` · `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/categorize` · `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/create-expense` |
+| Detection and loans | `GET /v1/companies/{company}/bank-detection-findings` · `POST /v1/companies/{company}/bank-detection-findings/{finding}/confirm` · `POST /v1/companies/{company}/bank-detection-findings/{finding}/dismiss` · `GET /v1/companies/{company}/bank-internal-transfers` · `GET /v1/companies/{company}/bank-settlement-groups` · `GET /v1/companies/{company}/tax-report-payments` · `GET /v1/companies/{company}/bank-loans` · `POST /v1/companies/{company}/bank-loans` · `POST /v1/companies/{company}/bank-loans/schedule-preview` · `GET /v1/companies/{company}/bank-loans/{loan}/installments` |
+| Treasury | `GET /v1/companies/{company}/treasury/overview` · `GET /v1/companies/{company}/treasury/forecast` · `GET /v1/companies/{company}/bank-position` (balances) · `GET /v1/companies/{company}/treasury/reports/real-vs-forecast` · `GET /v1/companies/{company}/treasury/reports/budget-vs-actual` · `GET /v1/companies/{company}/treasury/reports/unreconciled-aging` · `POST /v1/companies/{company}/treasury/scheduled-items` · `POST /v1/companies/{company}/treasury/scenarios` · `POST /v1/companies/{company}/treasury/budgets` · `POST /v1/companies/{company}/treasury/alert-rules` · `GET /v1/companies/{company}/treasury/detected-recurrences` |
+| Mandates and batches | `GET /v1/companies/{company}/sepa-creditor-identifiers` · `POST /v1/companies/{company}/sepa-mandates` · `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link` · `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link/send` · `POST /v1/companies/{company}/sepa-batches` · `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/items` · `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/issue` · `GET /v1/companies/{company}/sepa-batches/{sepa_batch}/file` · `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/send` (records that you sent it to the bank) · `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/status-report` · `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/close` |
+| Payments | `POST /v1/companies/{company}/bank-payments/verify-payees` · `POST /v1/companies/{company}/bank-payments` · `POST /v1/companies/{company}/bank-payments/{bank_payment}/approve` · `POST /v1/companies/{company}/bank-payments/{bank_payment}/cancel` · `GET /v1/companies/{company}/bank-payments` · `GET /v1/companies/{company}/bank-payments/{bank_payment}` |
+
+- **There is no sandbox for banking.** With a `fact_test_` key these operations
+  answer `403 module_not_available_in_sandbox`, and a key for a sandbox company
+  cannot be issued with banking scopes (`422 scope_not_allowed_in_sandbox`).
+  Golden rule 2 cannot be followed here: build against the schemas and examples
+  of the spec, and start on a live key with reads and previews.
+- **Irreversible means `Idempotency-Key` is required.** The contract marks these
+  27 operations `x-irreversible` and declares the header required on each. Send
+  it every time: one key per intention, reused only to retry that same call.
+  - Accounts, statements, transactions:
+    `POST /v1/companies/{company}/bank-accounts/{bank_account}/archive`,
+    `DELETE /v1/companies/{company}/bank-statements/{bank_statement}`,
+    `DELETE /v1/companies/{company}/bank-transactions/{bank_transaction}` (a manual
+    one) and
+    `DELETE /v1/companies/{company}/bank-transactions/{bank_transaction}/attachments/{bank_transaction_attachment}`.
+  - Connection: `POST /v1/companies/{company}/bank-connections/{connection}/revoke`.
+  - Reconciliation:
+    `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/reconcile`,
+    `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/unreconcile`
+    and `POST /v1/companies/{company}/bank-reconciliation-batches`.
+  - Rules and capture: `DELETE /v1/companies/{company}/bank-rules/{bank_rule}` and
+    `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/create-expense`.
+  - Detection and loans:
+    `POST /v1/companies/{company}/bank-detection-findings/{finding}/confirm`,
+    `POST /v1/companies/{company}/bank-loans/{loan}/early-repayment` and
+    `POST /v1/companies/{company}/bank-loans/{loan}/archive`.
+  - Treasury: `DELETE /v1/companies/{company}/treasury/scheduled-items/{scheduled_item}`,
+    `DELETE /v1/companies/{company}/treasury/scenarios/{scenario}`,
+    `DELETE /v1/companies/{company}/treasury/budgets/{budget}` and
+    `DELETE /v1/companies/{company}/treasury/alert-rules/{alert_rule}`.
+  - Mandates and batches:
+    `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/revoke`,
+    `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link/regenerate`,
+    `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link/revoke`,
+    `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/issue`,
+    `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/send`,
+    `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/status-report`,
+    `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/close` and
+    `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/cancel`.
+  - Payments: `POST /v1/companies/{company}/bank-payments` and
+    `POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`.
+
+  Creating and approving a payment have demanded the key since their first
+  version, with no transition window: `422 idempotency_key_required` without it.
+  With a key, a repeat returns the stored result with
+  `Idempotent-Replayed: true`, and the same key with different content is
+  `422 idempotency_key_reused`. A `422` that asks for a confirmation
+  (`filed_period_confirmation_required`, `probable_expense_confirmation_required`,
+  `difference_filed_period_confirmation_required`) is not stored against the key:
+  ask the person, then resend with the confirmation flag and the **same** key.
+- **Scopes and channel.** `bank_accounts:*`, `bank_transactions:read|write|export`,
+  `bank_balances:read`, `bank_connections:*`, `treasury:*`, `sepa_mandates:*`,
+  `sepa_batches:*` and `bank_payments:*`.
+  - No OAuth consent grants `bank_accounts:read`, `bank_transactions:read`,
+    `bank_connections:read` or `bank_connections:write`: reading accounts or
+    transactions, and anything on connections, takes an API key.
+  - `bank_connections:connect`, `bank_payments:read` and `bank_payments:write` are
+    privileged: `*` does not cover them, only an API key that was granted them by
+    name has them, never a third-party OAuth client, and never a browser.
+  - `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/create-expense`
+    also needs `purchase_invoices:write` (and `contacts:write` with
+    `create_supplier`); confirming a finding needs `purchase_invoices:write` or
+    `tax_reports:write` when that is what it writes. Reading `bank_payment.*`
+    events, or subscribing a webhook to them, needs `bank_payments:read`.
+  - A credential without the scope gets `403 insufficient_scope`; a company
+    whose plan lacks the module, `403 feature_not_available_in_plan`. A cap has
+    its own code, such as `402 bank_rule_limit_exceeded` or
+    `422 bank_connection_limit_reached`.
+- **Amounts are decimal strings**, in requests and responses: never floats. The
+  IBAN of a third party comes back masked; the complete one leaves only in the
+  mandate PDF (`GET /v1/companies/{company}/sepa-mandates/{sepa_mandate}/pdf`) and
+  in the batch file (`GET /v1/companies/{company}/sepa-batches/{sepa_batch}/file`).
+- **Files are `multipart/form-data`.** A statement is imported in two steps:
+  `POST /v1/companies/{company}/bank-statements/import/preview` writes nothing and
+  `POST /v1/companies/{company}/bank-statements/import` creates all or nothing,
+  and repeating it duplicates nothing. Attachments are uploaded to
+  `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/attachments`.
+  Send an `Idempotency-Key` on all three. The signed document of a mandate is
+  not one of them: it is uploaded from the web application, and
+  `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/evidence` only
+  records `signed_on` and `signed_place`.
+- **Keep secrets at the moment they arrive, and out of logs.** The `secret` and
+  `url` of a mandate signature link come only in the response that generates
+  (`POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link`) or
+  regenerates it: a replay returns them as `null` and no read gives them back,
+  and sending the link by email needs the `secret`. The bank `url` of a
+  connection authorization also comes only in the `201` that creates it. The
+  `authorization_url` of a payment is there only while the order is `pending_sca`,
+  also on `GET /v1/companies/{company}/bank-payments/{bank_payment}`, and is
+  `null` in a replay and in webhooks: redirect the holder to it, do not store it.
+- **Paying has checks of its own.** Verify the payee before ordering
+  (`POST /v1/companies/{company}/bank-payments/verify-payees`, a paid query to the
+  bank); a result other than `match` has to be accepted in `payee_decisions`.
+  Creating the order moves no money until the holder authorizes it at their
+  bank, and a batch also needs the approval of a second person
+  (`POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`).
+- **Details that are easy to get wrong.**
+  - A manual cash movement (`POST /v1/companies/{company}/bank-transactions`) takes
+    `category_id` only on an outflow and has no value date of its own: it is the
+    operation date, and a `value_date` you send is ignored.
+  - A statement that does not add up is not an error in the preview
+    (`POST /v1/companies/{company}/bank-statements/import/preview`): it answers
+    `200` with `balance_check` `mismatch` and a `blocked_reason`. Do not retry it;
+    confirming it answers `422 statement_balance_mismatch`.
+  - `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/create-expense`
+    with `create_supplier` requires `counterparty_tax_id` and
+    `counterparty_name`.
+  - `PATCH /v1/companies/{company}/bank-loans/{loan}/installments/{installment}`
+    rewrites every later pending installment, with `kind` `regular` as with any
+    other: they all come back `regular`, also the ones edited before, and no
+    operation previews it.
+  - A loan with matched installments rejects a change of its schedule
+    (`PATCH /v1/companies/{company}/bank-loans/{loan}`) with
+    `422 bank_loan_installment_locked`; resending a value equal to the current
+    one does not fail.
+  - A finding with a `historical_before` date is confirmed
+    (`POST /v1/companies/{company}/bank-detection-findings/{finding}/confirm`) only
+    with `confirm_historical` `true`; otherwise it is
+    `422 bank_detection_finding_not_confirmable`.
+  - `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/items` takes expenses
+    only on a `draft` payment batch, never mixed with invoices or manual items.
+  - `GET /v1/companies/{company}/treasury/forecast` with `all_items` returns up to
+    1000 items, and `items_truncated` says when there were more.
+- **Tolerate what grows.** The banking events (`bank_account.*`, `bank_statement.*`,
+  `bank_transaction.*`, `bank_connection.*`, `bank_rule.*`, `bank_settlement.*`,
+  `treasury.*`, `sepa_mandate.*`, `sepa_batch.*` and `bank_payment.*`) are
+  additive values: take their names from the event catalog, not from memory, and
+  give every exhaustive `switch` a default branch. `bank_settlement.detected`
+  fires for any finding waiting for confirmation, not only settlements:
+  `data.object.kind` says which.
+
+→ **`factuarea-implement`** for the calls, **`factuarea-webhooks`** for the
+receiver, **`factuarea-audit`** before production.
+
 **"What do the docs say about X?"** Stay here: `factuarea docs grep "X"` to find
 the sections, `factuarea docs get <path>` to read one whole. Quote what it says;
 do not fill gaps from memory.
@@ -619,6 +781,14 @@ account the code is writing to.
   [managed accounts](https://docs.factuarea.com/guides/managed-accounts) ·
   [bulk import](https://docs.factuarea.com/guides/bulk-import) ·
   [account webhooks](https://docs.factuarea.com/guides/account-webhooks)
+- Banking: [bank connections](https://docs.factuarea.com/payments/bank-connections) ·
+  [statement import](https://docs.factuarea.com/payments/bank-statement-import) ·
+  [reconciliation](https://docs.factuarea.com/payments/bank-reconciliation) ·
+  [bank rules](https://docs.factuarea.com/payments/bank-rules) ·
+  [SEPA remittances](https://docs.factuarea.com/payments/sepa-remittances) ·
+  [treasury forecast](https://docs.factuarea.com/payments/treasury-forecast) ·
+  [bank payments](https://docs.factuarea.com/payments/bank-payments) ·
+  [changelog](https://docs.factuarea.com/changelog/banking-treasury-public-api)
 - SDKs: <https://docs.factuarea.com/sdks>
 - CLI: <https://docs.factuarea.com/cli>
 - API keys: <https://app.factuarea.com/settings/developers/api-keys>

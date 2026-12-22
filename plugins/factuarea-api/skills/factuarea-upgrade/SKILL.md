@@ -239,6 +239,55 @@ now published in the spec. Code that sent a value outside a limit and got away
 with it should be read against them; the inventory of operations and schemas
 comes from the live spec, not from this table.
 
+## Upgrading to the banking and treasury contract
+
+This release takes the public contract to 1168 operations over 924 paths. It adds
+the banking and treasury families — treasury accounts and statement import,
+movements and reconciliation, bank connections, rules and expense capture,
+detection and loans, forecasts and budgets, SEPA mandates and remittances, and
+bank payments — all on the company axis, and removes or renames nothing that was
+already published. Rows 2, 4, 5 and 7 to 11 can reach an integration that never
+calls a banking operation. Check each point against the user's code, with a
+`file:line`:
+
+| # | What changed | Who it breaks | What to look for |
+| --- | --- | --- | --- |
+| 1 | The banking operations belong to the module `banking`, in every plan from Esencial up; SEPA mandates and remittances need the SEPA remittances module, from Profesional up. Plans also cap linked bank accounts, own bank rules, mandates, remittances and bank payments. | Code that calls them on a company without the module or over a cap. | `403 feature_not_available_in_plan` for the module; `402 bank_rule_limit_exceeded`, `422 bank_connection_limit_reached`, `422 sepa_mandate_limit_reached`, `422 sepa_batch_limit_reached` or `422 bank_payment_plan_limit_reached` for a cap. It is the plan, not a scope, and no retry fixes it. Test companies have no banking at all: `403 module_not_available_in_sandbox`. |
+| 2 | 17 new scopes: `:read` and `:write` of `bank_accounts`, `bank_transactions`, `bank_connections`, `treasury`, `sepa_mandates`, `sepa_batches` and `bank_payments`, plus `bank_balances:read`, `bank_transactions:export` and `bank_connections:connect`. `*` covers all of them but three: `bank_connections:connect`, `bank_payments:read` and `bank_payments:write`. | Keys with `*`, and code that expects `*` to reach bank consents or payments. | A `*` key already issued now also reaches the rest of banking that the plan includes (reconciling, issuing a remittance…): review who holds it. The three privileged scopes must be listed by name, or the call answers `403 insufficient_scope`. |
+| 3 | The banking operations marked `x-irreversible` (reconciling and undoing, issuing and cancelling a remittance, ordering and approving a payment…) declare `Idempotency-Key` as required, and creating and approving a bank payment reject a call without it from the first day. | Raw-HTTP callers, and wrappers that call an SDK again after a failure. | `422 idempotency_key_required`. Send it on all of them: one key per intent, stored before the first call and reused on every attempt, after the person confirms the consequence. A new key is a new intent. |
+| 4 | Registering a payment on an expense, also the payment a reconciliation writes, now sends `purchase_invoice.paid` besides `purchase_invoice.payment_registered` when it settles the expense; until now only marking it as paid sent `paid`. Reverting a payment (by hand, by cancelling the expense or by undoing a reconciliation) sends the new `purchase_invoice.payment_reverted`. | Receivers of these events and readers of `GET /v1/companies/{company}/events`; code that adds up `paid` as money paid, or reads it as "marked as paid by hand". | `data.object` is the whole expense, not the payment: go by `status`, `paid_amount` and `pending_amount`, assume no delivery order, and reopen on `purchase_invoice.payment_reverted`. `POST /v1/companies/{company}/purchase-invoices/{purchase_invoice}/mark-paid` still sends `paid` alone. |
+| 5 | Undoing the reconciliation of a Stripe payout returns it to `ingested`, with `reconciled_at` and `bank_transaction_ref` back to `null` in `GET /v1/companies/{company}/payouts`. Until now `reconciled` was final, and no payout event announces the undo. | Code that closes a payout for good once reconciled, or only listens to `payout.reconciled`. | Re-read the payout; subscribe to `bank_transaction.unreconciled` to hear about it. |
+| 6 | In the banking responses third-party IBANs come masked (`iban_masked`, `creditor_iban_masked`, `debtor_iban_masked`) and money is a decimal string. | Code that adopts the new operations expecting a full IBAN or a number. | Parse amounts with a decimal type or integer cents, never a float; never rebuild an IBAN. |
+| 7 | 43 new event types (the `bank_*`, `sepa_*` and `treasury.*` families, `tax_report.payment_recorded` and `purchase_invoice.payment_reverted`) and new enum values: the `entity_type` of a task link gains `bank_movement` and automation rules gain the action `create_expense_from_bank_transaction`. All additive. | Exhaustive `switch` / union types with no default (breaking-for-you, per step 4), above all a poller of `GET /v1/companies/{company}/events`, which sees new types without subscribing to them. | Default branches on event `type`, task-link `entity_type` and automation action types. A webhook endpoint only gets the types it lists. |
+| 8 | `event_payload` and `event_aggregate_id` of an automation run can be `null`: runs triggered by `bank_payment.*` read without `bank_payments:read`, and the `automation_run.*` events of such a run. | Code that dereferences either field from those events, `GET /v1/companies/{company}/automations/runs` or `GET /v1/companies/{company}/automations/runs/{run}`. | Treat both as nullable. |
+| 9 | The expense detail carries `supporting_document_pending`; the expense list takes a `pending_supporting_document` filter and carries the field only when you send it. On a company with banking, the detail of a purchase scan can carry `pending_expense_matching`. | Strict deserializers that reject unknown fields. | Closed models of the expense and purchase-scan responses. |
+| 10 | While a bank payment is under way (a live payment order, or a payment remittance issued or sent), writes on that expense answer `422 business_rule_violation` with `"subcode": "expense_payment_in_progress"`: registering a payment, marking it as paid, changing its amount, supplier or payment account, deleting it, annulling its self-billed invoice or voiding its purchase receipt. Bulk operations report it per row. | Code that pays, edits or deletes expenses through the API while the company pays from its bank. | Branch on `error.subcode` and do not retry: the order or remittance has to finish or be cancelled. |
+| 11 | `POST /v1/accounts/{account}/companies` and `PATCH /v1/accounts/{account}/companies/{company}` can answer `409 resource_conflict` when another request was reserving identifiers at that moment; nothing was written. | Code that creates or edits tax IDs. | Send the request again after a few seconds. |
+
+Also additive: an invoice with a direct-debit or transfer instalment
+(`payment_means` `02` or `04`) and no account of its own now issues when a
+collection account resolves for it, instead of answering `422`; converting a
+purchase scan takes an optional `attach_to_purchase_invoice_id`; and the new
+operations bring new error codes, so read them before branching:
+`422 filed_period_confirmation_required` and
+`422 probable_expense_confirmation_required` wait for a decision of the person,
+`422 bank_movement_already_reconciled` means read the movement again. The new
+event types are those of row 7.
+
+Step 6 cannot use the sandbox for banking: test companies do not have it, and a
+test key cannot be issued with banking scopes
+(`422 scope_not_allowed_in_sandbox`). Check those requests against the spec and
+your own stubs, keep the first live calls to reads and the reconciliation preview
+(`POST /v1/companies/{company}/bank-reconciliations/preview`, which writes
+nothing), and never run an irreversible operation as a test. The expense-payment
+events of row 4 can still be tried in the sandbox, by registering a payment on a
+test expense.
+
+SDK method names for the new operations exist only in versions regenerated from
+the published spec; if the pinned SDK lacks them, say so and cite the operation as
+`METHOD /path` rather than inventing a method. Announcement of the change:
+<https://docs.factuarea.com/changelog>.
+
 ## Step 5 — The report
 
 Group by class, breaking first, and inside each group order by dependency: what
@@ -268,7 +317,8 @@ Each entry: location, what drifted, the classification, and the concrete edit.
 Say this explicitly in the report:
 
 1. Point the integration at a `fact_test_` key and exercise the changed paths in
-   the **sandbox** first — external effects are off there.
+   the **sandbox** first — external effects are off there. Banking is the
+   exception: test companies do not have it (see its section above).
 2. If the user was unpinned and the drift bit them, have them **pin
    `Factuarea-Version`** to a known-good date so the next change is scheduled work
    rather than an incident, then move the pin deliberately.

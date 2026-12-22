@@ -4,8 +4,9 @@ Skills for **building** on the [Factuarea](https://factuarea.com) public API —
 invoicing, quotes, sales and purchase orders, goods receipts, warehouses and
 stock, fulfilment, returns, the storefront, the import of warehouses, initial stock
 and orders, task links to ERP documents, contacts — customers and suppliers are
-roles of one contact — products, price lists, VeriFactu (AEAT) and webhooks for
-Spanish businesses.
+roles of one contact — products, price lists, banking and reconciliation, SEPA
+remittances, treasury, bank payments, VeriFactu (AEAT) and webhooks for Spanish
+businesses.
 
 This plugin is about the code you write in **your own repository**. It declares
 **no MCP server**: nothing to authorise, no tools loaded into the session. The
@@ -88,6 +89,12 @@ They load by context; you can also invoke one by name, e.g.
   doesn't reject a day of traffic.
 - **Reliability** — dedup by event id, fast 2xx with deferred work, the retry
   schedule, out-of-order tolerance, and `factuarea listen` for the local loop.
+- **Banking and expense-payment events** — the events of bank accounts,
+  statements, movements, connections, rules, SEPA mandates and remittances, bank
+  payments and treasury alerts, plus the sequence of an expense payment:
+  `purchase_invoice.payment_registered` on every payment (a reconciliation
+  included), `purchase_invoice.paid` only when that payment settles the expense,
+  and `purchase_invoice.payment_reverted` when one is undone.
 
 ### `factuarea-audit` — reviewing what's already written
 
@@ -97,7 +104,10 @@ They load by context; you can also invoke one by name, e.g.
   `Retry-After`, rebuilt public URLs), plus a **CE01 to CE25 checklist** of the
   client flows of the PDF template contract (library, defaults, series,
   presentation, artifacts, FACe, signature, ZIP, headers and errors); flows the
-  integration does not use are reported as "not used".
+  integration does not use are reported as "not used". The same seven families
+  cover banking: an irreversible operation sent without `Idempotency-Key` or
+  retried with a new one, and a one-time secret (a mandate signature link, a
+  payment authorisation URL) stored or logged.
 - **Findings with a severity, a `file:line` and a concrete fix** — and explicit
   exemptions per rule, so code that already does the right thing isn't flagged.
 
@@ -106,13 +116,18 @@ They load by context; you can also invoke one by name, e.g.
 - **Drift detection** against the live spec and the published SDK versions.
 - **Breaking vs additive** by the published versioning policy, including how a
   dated `Factuarea-Version` pin changes the answer.
-- **An ordered plan** — breaking first, verified in the sandbox, with a checklist
+- **An ordered plan** — breaking first, verified in the sandbox (except banking,
+  which test companies do not have), with a checklist
   for the PDF template, presentation and business-data contract (`pdf()` as a
   union in Node, typed bodies, conditional `428` that is ignored while revisioned
   presentation is inactive, `signed_at` deprecated, `pdf_presentation_not_ready`
-  as `422`, `publication_context`, offset lists), and another for the omnichannel
+  as `422`, `publication_context`, offset lists), another for the omnichannel
   ERP contract (module and plan gating, the enumerations that grow, the main
-  template covering the order types, `Idempotency-Key` on irreversible operations).
+  template covering the order types, `Idempotency-Key` on irreversible operations)
+  and a third for the banking and treasury contract (module and plan gating, new
+  scopes that `*` does not always cover, `Idempotency-Key` on irreversible
+  operations, the expense-payment events and payouts that return to `ingested`
+  when un-reconciled).
 
 ## PDF templates, presentation and business data
 
