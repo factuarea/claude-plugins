@@ -4,13 +4,14 @@ Official [Claude Code](https://claude.com/claude-code) plugin marketplace for
 **[Factuarea](https://factuarea.com)** — the multi-tenant invoicing SaaS for
 Spanish businesses (invoicing, quotes, sales and purchase orders, warehouses and
 stock, fulfilment and returns, contacts — customers and suppliers are roles of
-one contact — products, VeriFactu and webhooks).
+one contact — products, banking and reconciliation, SEPA remittances, treasury,
+VeriFactu and webhooks).
 
 ## Two plugins, two jobs
 
 | Plugin | For | What it does |
 | --- | --- | --- |
-| [`factuarea-mcp`](./plugins/factuarea-mcp) | **Running your business** | Connects Claude Code to the **Factuarea MCP server** (`https://mcp.factuarea.com`) so Claude can call Factuarea tools directly — search/create/send invoices, serve sales orders, receive purchases, move stock, process returns, manage contacts, issue transport control documents (DeCA), follow tasks and projects, check VeriFactu, configure webhooks. Authenticate via OAuth or an API-key header. One skill, on using those tools well |
+| [`factuarea-mcp`](./plugins/factuarea-mcp) | **Running your business** | Connects Claude Code to the **Factuarea MCP server** (`https://mcp.factuarea.com`) so Claude can call Factuarea tools directly — search/create/send invoices, serve sales orders, receive purchases, move stock, process returns, manage contacts, issue transport control documents (DeCA), follow tasks and projects, reconcile bank movements, prepare SEPA remittances, read the treasury forecast, check VeriFactu, configure webhooks. Authenticate via OAuth or an API-key header. One skill, on using those tools well |
 | [`factuarea-api`](./plugins/factuarea-api) | **Building the integration** | Five developer skills for the code you write in your own repository: where to start, the official TypeScript and PHP SDKs, webhook receivers, auditing an existing integration, and realigning it after a contract or SDK change. **Declares no MCP server** |
 
 They are **complementary, not alternatives**.
@@ -71,17 +72,29 @@ Its skill covers:
 
 - **Connecting** via OAuth (consent with company + environment selection) or an
   API-key header.
-- **Channel policy** — an API key reaches the whole catalog; OAuth uses a
-  curated subset and never grants the owner-only operations (VeriFactu writes,
-  GDPR erasure, payments and stores, managed companies, API keys, storefront
-  credentials, privileged workforce writes) to third-party apps. Live counts per
-  domain: [MCP tools](https://docs.factuarea.com/mcp/tools).
-- **Tool domains** and their scopes, plus how plan/module and feature flags
-  further narrow what's listed — the ERP families come with Avanzado and
-  Enterprise.
+- **Channel policy** — an API key with scope `*` reaches **1077 tools**; OAuth
+  reaches **905**, because **172** sit behind scopes the consent catalog never
+  grants to third-party apps: the owner-only operations (VeriFactu writes, GDPR
+  erasure, platform payments and stores, API keys, storefront credentials,
+  privileged workforce writes) and reading bank accounts and movements or working
+  with the bank connection (`bank_accounts:read`, `bank_transactions:read`,
+  `bank_connections:read`, `bank_connections:write`). Managed companies, bank
+  payments and starting, renewing or revoking a bank connection are privileged:
+  `*` does not cover them and OAuth never grants them. Live counts per domain:
+  [MCP tools](https://docs.factuarea.com/mcp/tools).
+- **52 tool domains** and their scopes, banking and treasury among them, plus how
+  plan/module and feature flags further narrow what's listed — the ERP families
+  come with Avanzado and Enterprise, banking with every plan and SEPA remittances
+  from Profesional.
 - **The ERP** — orders, goods receipts, stock transfers, fulfilment, returns and
   the file imports, with the tools that are irreversible and need the user's
   confirmation.
+- **Banking and treasury** — reconciliation with a read-only preview and its
+  undo, SEPA mandates and remittances, treasury forecasts and privileged bank
+  payments (from the Profesional plan). Irreversible tools need the user's
+  confirmation plus an `idempotency_key`; previewing and reading movements need
+  an API key; and statement imports and attachment uploads or downloads have no
+  tool.
 - **Identity** — opaque `id` (UUID v7), foreign keys as `*_id`.
 - **Cursor pagination** — `{ data, has_more, next_cursor }`, no page numbers
   (the template, brand and presentation-history lists are offset lists with
@@ -144,12 +157,20 @@ Its skill covers:
   doesn't reject a day of traffic.
 - **Reliability** — dedup by event id, fast 2xx with deferred work, the retry
   schedule, out-of-order tolerance, and `factuarea listen` for the local loop.
+- **Banking and expense-payment events** — bank accounts, statements, movements,
+  connections, rules, SEPA, bank payments and treasury alerts, plus the sequence
+  of an expense payment: `purchase_invoice.payment_registered` on every payment
+  (a reconciliation included), `purchase_invoice.paid` only when that payment
+  settles the expense, and `purchase_invoice.payment_reverted` when one is
+  undone.
 
 ### `factuarea-audit` — reviewing what's already written
 
 - **Seven rule families** — webhook signature, idempotency, API-key exposure, error
   handling by `code`, rate limits, document lifecycle, conditional writes and PDF
-  downloads.
+  downloads. The same families cover banking: idempotency on its irreversible
+  operations, and exposure of its one-time secrets (a mandate signature link, a
+  payment authorisation URL).
 - **A CE01 to CE25 checklist** for the client flows of the PDF template contract,
   each with its own severity; flows the integration does not use are "not used".
 - **Findings with a severity, a `file:line` and a concrete fix** — and explicit
@@ -160,9 +181,10 @@ Its skill covers:
 - **Drift detection** against the live spec and the published SDK versions.
 - **Breaking vs additive** by the published versioning policy, including how a
   dated `Factuarea-Version` pin changes the answer.
-- **An ordered plan** — breaking first, verified in the sandbox, with a checklist
-  for the PDF template, presentation and business-data contract and another for
-  the omnichannel ERP contract.
+- **An ordered plan** — breaking first, verified in the sandbox (except banking,
+  which test companies do not have), with a checklist for the PDF template,
+  presentation and business-data contract, another for the omnichannel ERP
+  contract and a third for the banking and treasury contract.
 
 ## Resources
 

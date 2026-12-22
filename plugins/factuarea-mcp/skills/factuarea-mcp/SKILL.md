@@ -1,6 +1,6 @@
 ---
 name: factuarea-mcp
-description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring invoices & expenses, sales orders, purchase orders and goods receipts, warehouses with stock transfers and reservations, fulfilment and carriers, returns, storefront credentials, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), FacturaE, tax reports (Modelo 303, 130 and 347, the Modelo 130 filing mark and the VAT registers), expense categories, the VAT classification of expenses and fixed assets (bienes de inversión), PDF templates and per-document presentation (orders and warehouse sheets included), time tracking, tasks and projects, automations and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their business data — search/create/send invoices, confirm a sales order and serve it from a warehouse, post a goods receipt, move stock between warehouses, ship a delivery, process a return, manage contacts, classify an expense or register an investment good, mark a Modelo 130 quarter as filed, export the VAT registers, choose or revise the PDF template of a document, issue the DeCA for a road freight transport (also proposed from shipments and stock transfers), follow tasks and projects and link them to ERP documents, import warehouses, initial stock and orders from a file, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, tool errors (`isError` results with their `_meta` contract), ETag/CAS preconditions, pending PDFs, and test (sandbox) mode.
+description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring invoices & expenses, banking and treasury (bank accounts, statements and movements, the PSD2 bank connection, reconciliation, bank rules and expense capture from movements, settlement and loan detection, cash forecasts, SEPA mandates and remittances, bank payment orders), sales orders, purchase orders and goods receipts, warehouses with stock transfers and reservations, fulfilment and carriers, returns, storefront credentials, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), FacturaE, tax reports (Modelo 303, 130 and 347, the Modelo 130 filing mark and the VAT registers), expense categories, the VAT classification of expenses and fixed assets (bienes de inversión), PDF templates and per-document presentation (orders and warehouse sheets included), time tracking, tasks and projects, automations and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their business data — search/create/send invoices, reconcile a bank movement or undo a reconciliation, issue a SEPA remittance, order a bank payment, read the cash forecast, confirm a sales order and serve it from a warehouse, post a goods receipt, move stock between warehouses, ship a delivery, process a return, manage contacts, classify an expense or register an investment good, mark a Modelo 130 quarter as filed, export the VAT registers, choose or revise the PDF template of a document, issue the DeCA for a road freight transport (also proposed from shipments and stock transfers), follow tasks and projects and link them to ERP documents, import warehouses, initial stock and orders from a file, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, tool errors (`isError` results with their `_meta` contract), ETag/CAS preconditions, pending PDFs, and test (sandbox) mode.
 ---
 
 # Factuarea MCP server
@@ -61,7 +61,7 @@ The catalog is the same set of tools, but the two channels resolve a **different
 maximum reach**:
 
 - **API key (owner's own key, scope `*`)** → the whole catalog a `*` holder
-  sees, **893 tools**. The owner is acting on their own account, so the key can
+  sees, **1077 tools**. The owner is acting on their own account, so the key can
   cover everything, including the privileged operations below. The managed-account
   tools (provisioning, plan changes, ending a management) are
   **not** in that figure: they need the privileged scope `accounts:read` /
@@ -71,10 +71,17 @@ maximum reach**:
   ownership transfer) are outside the figure too: their scopes (`members:*`,
   `invitations:*`, `nif_transfers:*`, `account:owner`) must be granted one by
   one, because `*` does not cover them either.
-- **OAuth (third-party app, curated scopes)** → **757 tools**. The remaining
-  **136** are unreachable by consent: the OAuth scope catalog has no dotted
+  So are nine banking tools: `start_bank_connection`,
+  `reauthorize_bank_connection` and `revoke_bank_connection`
+  (`bank_connections:connect`); `verify_bank_payees`, `get_bank_payment` and
+  `list_bank_payments` (`bank_payments:read`); and `create_bank_payment`,
+  `approve_bank_payment` and `cancel_bank_payment` (`bank_payments:write`). `*`
+  does not cover these three scopes and OAuth never grants them: only an API key
+  that names the scope sees them.
+- **OAuth (third-party app, curated scopes)** → **905 tools**. The remaining
+  **172** are unreachable by consent: the OAuth scope catalog has no dotted
   scope that translates to them, so a third-party app can never reach them on
-  the user's behalf. They fall into five groups:
+  the user's behalf. They fall into six groups:
   - **Account and credential administration** — `account:write`,
     `companies:read`, `companies:write`, `companies:delete`, `developers:read`,
     plus the privileged `accounts:read` / `accounts:write`. Who holds the keys
@@ -92,6 +99,12 @@ maximum reach**:
     `woocommerce_store:write`, `shopify_store:write`, `integration_events:read`,
     `integration_events:write`, `payouts:read`, `stripe_autoinvoicing:read`,
     `stripe_autoinvoicing:write`, `emails:read`.
+  - **Bank data and connection** — `bank_accounts:read`,
+    `bank_transactions:read`, `bank_connections:read` and
+    `bank_connections:write`: listing accounts, statements, movements,
+    reconciliation suggestions and previews, bank rules, detection findings and
+    loans, and reading, syncing and linking bank connections. A consent cannot
+    grant them: **API key only**.
   - **Workforce actions taken on someone's behalf** — `absences:write`,
     `absences:transition`, `time_entries:write`, `work_schedules:write`.
   - **Irreversible or credential-shaped operations** —
@@ -115,6 +128,14 @@ maximum reach**:
   `warehouses:read`, so they are the only tools of the connected-store domain
   that consent does reach.
 
+  In banking, consent does reach `bank_balances:read`, `bank_accounts:write`,
+  `bank_transactions:write`, `bank_transactions:export`, treasury
+  (`treasury:read`, `treasury:write`) and SEPA mandates and remittances
+  (`sepa_mandates:read`, `sepa_mandates:write`, `sepa_batches:read`,
+  `sepa_batches:write`). All of them are sensitive, reads included: shown with a
+  warning and not pre-checked. An OAuth session can therefore write things it
+  cannot read (see *Banking and treasury*).
+
   OAuth apps do reach the reading and writing of tasks and projects (the writes
   are shown with a warning and not pre-checked), the member directory
   (`users:read`) and the user's own notifications.
@@ -127,11 +148,20 @@ Beyond the channel, the tools you see in `tools/list` are further narrowed by:
   `sales_orders`, `purchase_orders`, `warehouses`, `fulfilment`, `returns` and
   `storefront_api` — come with Avanzado (`integral`) and Enterprise only, so on
   Esencial (`emprendedor`) and Profesional (`empresario`) none of their tools is
-  listed); and
+  listed). Banking and treasury need the `banking` module, which the Esencial,
+  Profesional, Avanzado and Enterprise plans include; SEPA mandates and
+  remittances also need `sepa_remittances`, which Esencial does not include.
+  Without the module or the scope a tool is not listed: if a company on one of
+  those plans lists no banking tool at all with a credential that carries the
+  scopes, report that the module is not active for it. On Esencial the company's
+  own bank rules are locked (creating one or accepting a proposal answers
+  `402 bank_rule_limit_exceeded`, and existing rules are not applied) and bank
+  payments are not included (`422 bank_payment_plan_limit_reached`, even with the
+  explicit grant); and
 - **feature flags**.
 
 So an OAuth session with read-only scopes on an Esencial (`emprendedor`) plan will list far
-fewer than 757 tools — that's expected, not an error.
+fewer than 905 tools — that's expected, not an error.
 
 **Discovery is `tools/list`, nothing else.** The tools a session sees depend on
 its scopes, the plan and the active modules (for example the template and brand
@@ -152,36 +182,40 @@ Resource names such as `purchase_invoices`, scopes, event IDs, tool names, SDK
 methods and routes stay unchanged. Never invent an `expenses` resource or rename
 a tool to match a display label.
 
-## Tool domains (50)
+## Tool domains (52)
 
 Tools are named `<verb>_<noun>` (e.g. `search_invoices`, `create_contact`,
 `mark_invoice_as_paid`). **Tools** is what an API key with scope `*` sees;
 **OAuth** is what a consent grant can reach (`all` when the whole domain is
 reachable). Rows marked ✦ are the ERP surface — orders, stock and fulfilment.
 
-The catalog is **893 tools** across **50 domains**, of which **757** are
-reachable by an OAuth consent grant and **136** are API-key only. Privileged
-`accounts:*` tools (managed accounts) and the account-administration tools are
-outside these figures: only a credential granted those scopes sees them.
+The catalog is **1077 tools** across **52 domains**, of which **905** are
+reachable by an OAuth consent grant and **172** are API-key only. Privileged
+`accounts:*` tools (managed accounts), the account-administration tools and the
+nine privileged banking tools (`bank_connections:connect`,
+`bank_payments:read`, `bank_payments:write`) are outside these figures: only a
+credential granted those scopes sees them.
 
 | Domain | Tools | OAuth | Scopes |
 | --- | ---: | ---: | --- |
+| Banking & treasury | 131 | 96 | `bank_accounts:read` *(API key only)* · `bank_accounts:write` · `bank_balances:read` · `bank_connections:read` *(API key only)* · `bank_connections:write` *(API key only)* · `bank_transactions:export` · `bank_transactions:read` *(API key only)* · `bank_transactions:write` · `purchase_invoices:write` · `sepa_batches:read` · `sepa_batches:write` · `sepa_mandates:read` · `sepa_mandates:write` · `treasury:read` · `treasury:write` |
 | Purchase orders & goods receipts ✦ | 54 | all | `goods_receipts:read` · `goods_receipts:transition` · `goods_receipts:write` · `pdfs:read` · `purchase_orders:delete` · `purchase_orders:read` · `purchase_orders:send` · `purchase_orders:transition` · `purchase_orders:write` |
+| Invoices | 53 | all | `invoices:delete` · `invoices:read` · `invoices:send` · `invoices:void` · `invoices:write` · `pdfs:read` |
 | Tasks | 52 | 46 | `tasks:delete` *(API key only)* · `tasks:read` · `tasks:write` |
-| Invoices | 51 | all | `invoices:delete` · `invoices:read` · `invoices:send` · `invoices:void` · `invoices:write` · `pdfs:read` |
 | Warehouses, stock transfers & reservations ✦ | 48 | 46 | `pdfs:read` · `products:read` · `stock_reservations:read` · `stock_reservations:write` · `stock_transfers:read` · `stock_transfers:transition` · `stock_transfers:write` · `warehouses:delete` *(API key only)* · `warehouses:read` · `warehouses:write` |
 | Products | 43 | all | `products:delete` · `products:read` · `products:write` |
-| Sales orders ✦ | 40 | all | `pdfs:read` · `sales_orders:delete` · `sales_orders:read` · `sales_orders:send` · `sales_orders:transition` · `sales_orders:write` |
-| VeriFactu | 31 | 20 | `verifactu:read` · `verifactu:write` *(API key only)* |
+| Sales orders ✦ | 41 | all | `pdfs:read` · `sales_orders:delete` · `sales_orders:read` · `sales_orders:send` · `sales_orders:transition` · `sales_orders:write` |
+| VeriFactu | 40 | 28 | `self_billing:read` · `verifactu:read` · `verifactu:write` *(API key only)* |
+| Self-billing | 33 | all | `pdfs:read` · `self_billing:read` · `self_billing:write` |
+| Contacts | 32 | all | `contacts:delete` · `contacts:read` · `contacts:write` |
 | Time tracking | 29 | 17 | `payroll_exports:read` · `time_entries:read` · `time_entries:write` *(API key only)* |
 | Connected stores & integrations | 28 | 2 | `integration_events:read` *(API key only)* · `integration_events:write` *(API key only)* · `payouts:read` *(API key only)* · `shopify_store:write` *(API key only)* · `stores:read` *(API key only)* · `stores:write` *(API key only)* · `stripe_autoinvoicing:read` *(API key only)* · `stripe_autoinvoicing:write` *(API key only)* · `warehouses:read` · `woocommerce_store:write` *(API key only)* |
-| Contacts | 28 | all | `contacts:delete` · `contacts:read` · `contacts:write` |
-| Delivery notes | 26 | 25 | `delivery_notes:delete` · `delivery_notes:gdpr_forget` *(API key only)* · `delivery_notes:read` · `delivery_notes:transition` · `delivery_notes:write` · `pdfs:read` |
+| Delivery notes | 27 | 26 | `delivery_notes:delete` · `delivery_notes:gdpr_forget` *(API key only)* · `delivery_notes:read` · `delivery_notes:transition` · `delivery_notes:write` · `pdfs:read` |
 | Absences | 25 | 10 | `absences:read` · `absences:transition` *(API key only)* · `absences:write` *(API key only)* |
 | PDF templates & brands | 25 | all | `pdf_templates:read` · `pdf_templates:write` |
-| Pro-formas | 24 | all | `pdfs:read` · `proformas:delete` · `proformas:read` · `proformas:send` · `proformas:transition` · `proformas:write` |
-| Purchase invoices | 24 | all | `pdfs:read` · `purchase_invoices:delete` · `purchase_invoices:read` · `purchase_invoices:transition` · `purchase_invoices:write` |
-| Quotes | 24 | all | `pdfs:read` · `quotes:delete` · `quotes:read` · `quotes:send` · `quotes:transition` · `quotes:write` |
+| Pro-formas | 25 | all | `pdfs:read` · `proformas:delete` · `proformas:read` · `proformas:send` · `proformas:transition` · `proformas:write` |
+| Purchase invoices | 25 | all | `pdfs:read` · `purchase_invoices:delete` · `purchase_invoices:read` · `purchase_invoices:transition` · `purchase_invoices:write` |
+| Quotes | 25 | all | `pdfs:read` · `quotes:delete` · `quotes:read` · `quotes:send` · `quotes:transition` · `quotes:write` |
 | Projects | 22 | 19 | `invoices:write` · `projects:delete` *(API key only)* · `projects:read` · `projects:write` |
 | Fulfilment & carriers ✦ | 21 | all | `carriers:delete` · `carriers:read` · `carriers:write` · `fulfilment:read` · `fulfilment:transition` · `fulfilment:write` · `pdfs:read` |
 | Recurring invoices | 20 | all | `recurring_invoices:delete` · `recurring_invoices:read` · `recurring_invoices:transition` · `recurring_invoices:write` |
@@ -219,19 +253,29 @@ outside these figures: only a credential granted those scopes sees them.
 
 The rows are **measured, not hand-maintained**: the domain is the
 `App\Mcp\Tools\<Domain>` namespace of every tool the public MCP server actually
-publishes, and the scopes are those tools' declared `RequiredScope`, counted
+publishes, and the scopes are those tools' declared `RequiredScope` (plus any
+second scope a tool always checks), counted
 through the same code path that answers `tools/list` for a reference holder
 (enterprise plan, scope `*`; `php artisan public-api:export-stats`). Measured
-**2026-12-02**, with the ERP families (orders, warehouses and stock, fulfilment,
-returns, storefront credentials) and the expense category, fixed asset, filing
-mark and VAT register tools. Every scope belongs to the closed scope catalog of
-the contract: the ERP brought its own (`sales_orders:*`, `purchase_orders:*`,
+**2026-12-22**, with the ERP families (orders, warehouses and stock, fulfilment,
+returns, storefront credentials), the expense category, fixed asset, filing
+mark and VAT register tools, and banking, treasury and SEPA (counted with the
+`banking` module active: a company without it lists none of them). Every scope
+belongs to the closed scope catalog of the contract: the ERP brought its own
+(`sales_orders:*`, `purchase_orders:*`,
 `goods_receipts:*`, `warehouses:*`, `stock_reservations:*`, `stock_transfers:*`,
 `fulfilment:*`, `carriers:*`, `returns:*` and `storefront_keys:*`), while the
-expense tools reuse `purchase_invoices:*` and `tax_reports:*`. `clients:*` and
+expense tools reuse `purchase_invoices:*` and `tax_reports:*`. Banking brought
+its own too (`bank_accounts:*`, `bank_transactions:*`, `bank_balances:read`,
+`bank_connections:*`, `treasury:*`, `sepa_mandates:*`, `sepa_batches:*` and
+`bank_payments:*`). `clients:*` and
 `suppliers:*` are no longer in it, which is why those two rows are gone.
-`preview_pdf_template` is the only tool that needs two scopes at once
-(`pdfs:read` and `pdf_templates:read`).
+`preview_pdf_template` needs two scopes at once (`pdfs:read` and
+`pdf_templates:read`). Two banking tools check a second scope when they run, so
+they are listed without it and then answer `403 insufficient_scope`:
+`create_expense_from_bank_transaction` (`purchase_invoices:write`, plus
+`contacts:write` with `create_supplier`) and `confirm_bank_detection_finding`
+(`purchase_invoices:write` or `tax_reports:write`, by kind of finding).
 
 Some tools also need a module of the company's plan, on top of the scope:
 
@@ -250,6 +294,8 @@ Some tools also need a module of the company's plan, on top of the scope:
 | `recurring_invoices` | `generate_recurring_invoice` |
 | `control_horario` | the `*_employee_batch` tools and the `*_employee_seat_offer_redemption` tools |
 | `gestoria` | the `*_gestoria_seat_offer_redemption` tools |
+| `banking` | the account, statement, movement, bank connection, reconciliation, rule, detection, loan, treasury and bank payment tools |
+| `sepa_remittances` | the creditor identifier, mandate, signature link and SEPA batch tools (they need `banking` too; not on Esencial) |
 
 `update_series` edits a series under the fiscal guards of the
 numbering: the code and mask are fixed once documents exist, the purpose once it
@@ -951,6 +997,187 @@ and five for the ERP: `sales_order`, `purchase_order`, `return_order`,
   `create_task` carries the `entity_link`; `list_tasks_linked_to_entity` returns
   an empty list.
 
+### Banking and treasury: accounts, statements, reconciliation, remittances and payments
+
+The `banking` module governs this surface, and `sepa_remittances` the mandates
+and remittances (see the module table above). Amounts are decimal strings (for
+example `"125.40"`): read them as decimals, never as floats. Ids are UUID v7.
+These tools return a third party's IBAN masked, as `****` and its last four
+characters; the company's own account IBAN comes back complete.
+**There is no sandbox**: test companies cannot use banking, so never propose
+rehearsing it with a `fact_test_` key or a test consent. **An OAuth session can
+write things it cannot read**: accounts, statements, movements, suggestions,
+previews, rules, findings, loans and connections are API-key only, so before an
+irreversible write that this session cannot check, say so instead of writing
+blind. Names are as in `tools/list`; read each input schema before calling.
+
+| Family | Start with |
+| --- | --- |
+| Treasury and collection accounts | `list_bank_accounts`, `create_bank_account`, `set_default_bank_account`, `assign_series_collection_account`, `assign_invoice_collection_account` |
+| Statements and movements | `list_bank_statements`, `list_bank_transactions`, `get_bank_transaction`, `update_bank_transaction`, `ignore_bank_transaction`, `split_bank_transaction`, `create_manual_bank_transaction`, `export_bank_transactions`, `get_bank_position` |
+| Bank connection (PSD2) | `list_bank_institutions`, `start_bank_connection`, `get_bank_connection`, `sync_bank_connection`, `list_bank_connection_accounts`, `link_bank_connection_account` |
+| Reconciliation | `list_bank_reconciliation_suggestions`, `preview_bank_reconciliation`, `reconcile_bank_transaction`, `unreconcile_bank_transaction`, `create_bank_reconciliation_batch`, `get_bank_reconciliation_batch` |
+| Rules and expense capture | `list_bank_rules`, `create_bank_rule`, `list_bank_rule_proposals`, `categorize_bank_transaction`, `create_expense_from_bank_transaction` |
+| Detection and loans | `list_bank_detection_findings`, `confirm_bank_detection_finding`, `list_bank_loans`, `create_bank_loan`, `update_bank_loan`, `list_bank_loan_installments`, `update_bank_loan_installment` |
+| Treasury | `get_treasury_forecast`, `get_treasury_overview`, `get_treasury_position_report`, `get_treasury_unreconciled_aging_report`, `list_treasury_scheduled_items`, `list_treasury_scenarios`, `list_treasury_alert_rules` |
+| SEPA mandates and remittances | `create_sepa_mandate`, `get_sepa_mandate_signature_link`, `create_sepa_batch`, `add_sepa_batch_items`, `issue_sepa_batch`, `download_sepa_batch_file` |
+| Bank payments | `verify_bank_payees`, `create_bank_payment`, `approve_bank_payment`, `cancel_bank_payment`, `get_bank_payment` |
+
+- **Ask before the irreversible ones, and pass an `idempotency_key`.** Name the
+  record and what will happen, wait for the person's explicit confirmation, and
+  reuse the key only to retry that same call: a new key is a new intention.
+  `create_bank_payment`, `approve_bank_payment` and
+  `create_bank_reconciliation_batch` are rejected without one
+  (`422 idempotency_key_required`); send it on all the others too. The
+  irreversible banking tools are: for accounts and statements
+  `archive_bank_account`, `delete_bank_statement`,
+  `delete_bank_transaction_attachment` and `delete_manual_bank_transaction`; for
+  the connection `revoke_bank_connection`; for reconciliation
+  `reconcile_bank_transaction`, `unreconcile_bank_transaction` and
+  `create_bank_reconciliation_batch`; for rules and capture `delete_bank_rule`
+  and `create_expense_from_bank_transaction`; for detection
+  `confirm_bank_detection_finding`, `apply_bank_loan_early_repayment` and
+  `archive_bank_loan`; for treasury `delete_treasury_scheduled_item`,
+  `delete_treasury_scenario`, `delete_treasury_budget` and
+  `delete_treasury_alert_rule`; for mandates and remittances
+  `revoke_sepa_mandate`, `regenerate_sepa_mandate_signature_link`,
+  `revoke_sepa_mandate_signature_link`, `issue_sepa_batch`,
+  `mark_sepa_batch_sent`, `close_sepa_batch` and `cancel_sepa_batch`; and for
+  payments `create_bank_payment` and `approve_bank_payment`. Three of them are
+  privileged, so a `*` key does not see them: `revoke_bank_connection`,
+  `create_bank_payment` and `approve_bank_payment`.
+- **Reconciliation.** Read before you write:
+  `list_bank_reconciliation_suggestions` and `list_bank_allocations`, then
+  `preview_bank_reconciliation`, which is read-only although its REST route is a
+  `POST`: it creates no payment, allocation or event. Have the person confirm the
+  movement, the destination documents, the amounts and the payment date before
+  `reconcile_bank_transaction` (and every item before a batch). A suggestion with
+  `confidence_level` `high` needs that confirmation too: no tool reconciles on
+  its own. Suggestions, allocations and the preview, like the movement and
+  account lists, are API-key only: an OAuth session can reconcile but cannot
+  preview, so do not reconcile from it; ask for an API key connection or leave it
+  to the app. Recording a
+  difference as a bank commission (`register_difference_as_commission`, a single
+  sales invoice only) creates an expense that can fall in a quarter already filed
+  (`commission.filed_period` in the preview): warn the person, and on
+  `422 difference_filed_period_confirmation_required` ask before resending with
+  `confirm_filed_period`. `unreconcile_bank_transaction` reverts the payments the
+  reconciliation wrote and voids its allocations (all of them, or only the one in
+  `allocation_id`); read its report to the person: the resulting `status`, what
+  was `undone` and any `advisory` about what could not be reverted.
+  `create_bank_reconciliation_batch` takes up to 200 movements and works in the
+  background, one failure per item: poll `get_bank_reconciliation_batch` until
+  `completed` or `failed`. A movement that is already reconciled answers
+  `422 bank_movement_already_reconciled`.
+- **Expenses from a movement, and detection findings.** Read the finding
+  (`get_bank_detection_finding`) before `confirm_bank_detection_finding` and say
+  what confirming will write (`proposed_action`). That tool and
+  `create_expense_from_bank_transaction` answer
+  `422 filed_period_confirmation_required` (the quarter is in `details.period`) or
+  `422 probable_expense_confirmation_required` (the look-alikes are in
+  `details.candidates`) when a decision is needed: ask the person, then resend
+  with `confirm_filed_period` or `confirm_probable_expense` set to `true` and the
+  SAME `idempotency_key` (an error result is not stored against the key).
+  `confirm_bank_detection_finding` also takes `confirm_difference` (a settlement
+  that differs from the sum of its members), `confirm_historical` and
+  `overrides`. A finding with `historical_before` comes from the history
+  downloaded when the account was connected: explain that before confirming it
+  with `confirm_historical`; without the flag it answers
+  `422 bank_detection_finding_not_confirmable` (subcode `historical`).
+  Confirming a payroll finding only links it to the month's time-tracking close
+  and creates no expense. `create_expense_from_bank_transaction` with
+  `create_supplier` set to `true` requires `counterparty_tax_id` and
+  `counterparty_name` (`422`, with the field in `param`) and registers (or
+  reuses) the supplier with the movement's IBAN in the same transaction as the
+  expense: ask
+  the person for both values and never repeat that IBAN in full; `supplier_id`
+  picks an existing supplier instead. `apply_bank_loan_early_repayment` rewrites
+  the loan schedule, lowering the installment or the term (`mode`).
+  `suggest_bank_transaction_categories` consumes the plan's AI quota: say so
+  before calling it; with none left the result says `skipped` `quota_exhausted`
+  instead of failing.
+- **SEPA mandates and remittances.** A batch is born a draft. `issue_sepa_batch`
+  generates its file and is final (to change it, cancel it and create another),
+  and so are `mark_sepa_batch_sent`, `close_sepa_batch` and `cancel_sepa_batch`.
+  Full debtor and payee IBANs leave only through `download_sepa_batch_file` and
+  `get_sepa_mandate_pdf`, which return a temporary signed URL (share it with
+  care); every other SEPA read masks them.
+  `generate_sepa_mandate_signature_link` and
+  `regenerate_sepa_mandate_signature_link` return `data.secret` and `data.url`
+  ONCE and no read gets them back: repeating the call with the same
+  `idempotency_key` returns them as `null`. Never store or log them. Hand the URL
+  to the person, or pass the secret to `send_sepa_mandate_signature_link`, which
+  emails the link (confirm the address first). `get_sepa_mandate_signature_link`
+  reads the state, never the secret. Generating a link is reversible;
+  regenerating it (the previous one stops working) and revoking it are not. `add_sepa_batch_items` takes
+  `purchase_invoice_id` only on a draft payment batch: expenses cannot be mixed
+  with invoices or manual items (`422 sepa_batch_item_invalid`), and one that is
+  already in another live batch (`409 sepa_invoice_already_in_batch`) or in a
+  live bank payment order (`422 sepa_expense_in_payment_order`) is refused,
+  because it would be paid twice.
+- **Payments and the bank connection.** The payment tools and the three that
+  start, renew or revoke a bank consent are privileged (see *Channel policy*):
+  only an API key that names the scope sees them, never a third-party OAuth
+  client. Call `verify_bank_payees` before `create_bank_payment`: an outcome
+  other than `match` needs the person's decision, sent in `payee_decisions`, and
+  creation verifies again. Creation answers
+  `422 bank_payee_verification_decision_required` without that decision (subcode
+  `close_match`, `no_match` or `unavailable`),
+  `422 bank_payee_verification_changed` when the bank now answers worse than what
+  was accepted, and `422 bank_payee_verification_unavailable` when the bank
+  cannot check a payee or returns no check, and nothing is ordered. A batch (an
+  issued payment remittance, sent as `remittance_id`) needs two different people:
+  creating it counts as the first approval and `approve_bank_payment` is the
+  second. An API key counts as the person who created it, so another key of
+  whoever ordered the batch adds no approval. Money moves only once the account
+  holder authorizes at `authorization_url`, and then it cannot be undone. That
+  URL is published only while the order is `pending_sca`: give it to the account
+  holder to open at their bank, and do not store or log it. Retrying the
+  creation with the same key returns it as `null`, but it is not lost: read it
+  again with `get_bank_payment` while the order is `pending_sca`.
+  `cancel_bank_payment` only works before authorization. A payment order never
+  records the payment of the expense: reconciliation writes it when the movement arrives, so do not register it as
+  well. `start_bank_connection` and `reauthorize_bank_connection` return the bank
+  URL that the account holder opens to grant consent (a retry does not return it
+  again); follow it with `get_bank_connection_authorization`.
+  `revoke_bank_connection` is irreversible: the connection cannot be reconnected,
+  though movements and balances stay. Consent expires and is renewed with
+  `reauthorize_bank_connection`. `sync_bank_connection` is rate limited
+  (`429 bank_sync_throttled`).
+- **Manual cash movements, loans and treasury reads.**
+  `create_manual_bank_transaction` works only on cash accounts: `amount` is
+  signed (negative leaves the cash box), the value date is always the
+  `operation_date`, and `category_id` is accepted only on an outflow. A category
+  on an inflow, an unknown or archived category, or a date before the cash
+  account opened answers `422 manual_movement_not_allowed`, with the field in
+  `param`. A statement preview (REST only) whose balances do not add up comes
+  back with `balance_check` `mismatch` and a `blocked_reason`: do not confirm it,
+  the confirmation answers `422 statement_balance_mismatch`. Editing a pending
+  installment with `update_bank_loan_installment` (`kind` `regular`, `atypical`
+  or `grace`, or a new `due_date`) recalculates EVERY later installment as
+  regular, including the ones edited before, with no preview of the result: read
+  `list_bank_loan_installments` first (`outstanding_before`, `period_interest`,
+  `regular_amount`) and tell the person what will be recalculated. An installment
+  that is matched, or has a later matched one, answers
+  `422 bank_loan_installment_locked`; once any installment is matched
+  (`schedule_locked`), `update_bank_loan` cannot change principal, rate, term,
+  periodicity or first date either. `get_treasury_forecast` with `all_items`
+  returns up to 1000 items and sets `items_truncated` when it cuts: ask for it
+  only when you need the item keys (for a `remove_item` adjustment of a
+  scenario, for instance). The `highlights` of the forecast, the position report
+  and the aging report already carry their `text` in Spanish.
+- **What has no tool.** Importing a statement (preview and confirm), uploading or
+  downloading the attachment of a movement and uploading the bank status report
+  of a remittance are done with the REST API (uploads as `multipart/form-data`).
+  A signed mandate PDF is uploaded from the web application, not through MCP or
+  REST: `record_sepa_mandate_evidence` records only `signed_on` and
+  `signed_place`, which activates the mandate. A loan schedule cannot be loaded
+  from a CSV here: `create_bank_loan` computes it.
+- **Where the tools live.** The banking tools are on the full server this plugin
+  connects to, not in the curated `/core` catalog: there only Code Mode reaches
+  them, with a token that carries their scope. No script reaches the privileged
+  ones, nor `suggest_bank_transaction_categories`.
+
 ## Identity & data shapes
 
 - **IDs** are opaque `id` strings (**UUID v7**), not integers. Foreign keys are
@@ -1045,7 +1272,12 @@ The codes you will meet most, in either shape:
   a new key for a new intention) and `mcp_guardrail_violation` (a fiscal rule
   rejected the call before anything ran: read the resource named by
   `guardrail_uri` and do the operation that applies, such as annulling instead of
-  deleting; retrying the same call fails again).
+  deleting; retrying the same call fails again). Some banking `422`s ask for a
+  decision, not a fix: `filed_period_confirmation_required`,
+  `probable_expense_confirmation_required` and
+  `difference_filed_period_confirmation_required` are resent with the
+  confirmation flag, and the same `idempotency_key`, only after the person
+  agrees.
 - **`409`** — duplicate creation, a concurrency lock, a stale version (CAS), or
   `idempotency_key_in_use` (the first call with that key is still running). For
   a stale version, read again and retry with the new one.
@@ -1061,11 +1293,28 @@ The codes you will meet most, in either shape:
   `pdf_engine_profile_unavailable`, `pdf_payload_resource_unavailable` or
   `pdf_image_resource_unavailable`. The render failed terminally and nothing
   was queued: do not retry it in a loop; tell the user and point them to support.
+- **Banking** (see *Banking and treasury*): `422 idempotency_key_required`,
+  `422 bank_movement_already_reconciled`,
+  `422 difference_filed_period_confirmation_required`,
+  `422 filed_period_confirmation_required`,
+  `422 probable_expense_confirmation_required`,
+  `422 bank_detection_finding_not_confirmable`, `422 manual_movement_not_allowed`,
+  `422 statement_balance_mismatch`, `422 bank_loan_installment_locked`,
+  `422 sepa_batch_item_invalid`, `409 sepa_invoice_already_in_batch`,
+  `422 sepa_expense_in_payment_order`,
+  `422 bank_payee_verification_unavailable`,
+  `422 bank_payee_verification_decision_required`,
+  `422 bank_payee_verification_changed` and `429 bank_sync_throttled`. The plan
+  caps (`402 bank_rule_limit_exceeded`, `422 bank_connection_limit_reached`,
+  `422 sepa_mandate_limit_reached`, `422 sepa_batch_limit_reached`,
+  `422 bank_payment_plan_limit_reached`) are not solved by retrying: tell the
+  person which cap was reached.
 - `401` — not authenticated (kicks off OAuth) or an invalid/expired key.
 
 ## Test mode (sandbox)
 
-Always build and rehearse in **test mode** first:
+Always build and rehearse in **test mode** first (banking excepted, see the last
+bullet):
 
 - Authenticate via OAuth and pick the **Test** environment, or connect with a
   `fact_test_` key.
@@ -1075,6 +1324,9 @@ Always build and rehearse in **test mode** first:
   to live, so you can exercise create/send/convert flows safely.
 - The **prefix is the source of truth** for the environment — there is no request
   parameter that flips it.
+- **Banking has no sandbox.** Test companies cannot use banking, treasury or
+  SEPA (the REST API answers `403 module_not_available_in_sandbox`, and a test
+  key cannot be issued with those scopes): do not propose trying them there.
 
 ## Documentation (source of truth)
 
@@ -1085,6 +1337,8 @@ Always build and rehearse in **test mode** first:
 - Scopes: <https://docs.factuarea.com/mcp/scopes>
 - PDF templates: <https://docs.factuarea.com/guides/document-templates> · <https://docs.factuarea.com/guides/pdf-template-previews> · <https://docs.factuarea.com/guides/document-presentations> · <https://docs.factuarea.com/guides/invoice-business-data>
 - ERP guides: <https://docs.factuarea.com/guides/sales-orders> · <https://docs.factuarea.com/guides/purchasing-and-receiving> · <https://docs.factuarea.com/guides/inventory-and-warehouses> · <https://docs.factuarea.com/guides/fulfilment-and-returns> · <https://docs.factuarea.com/guides/storefront> · <https://docs.factuarea.com/guides/erp-imports> · <https://docs.factuarea.com/guides/scopes-and-irreversibility>
+- Banking and treasury guides: <https://docs.factuarea.com/payments/bank-connections> · <https://docs.factuarea.com/payments/bank-statement-import> · <https://docs.factuarea.com/payments/bank-reconciliation> · <https://docs.factuarea.com/payments/bank-rules> · <https://docs.factuarea.com/payments/sepa-remittances> · <https://docs.factuarea.com/payments/treasury-forecast> · <https://docs.factuarea.com/payments/bank-payments>
+- What's new in banking and treasury: <https://docs.factuarea.com/changelog/banking-treasury-public-api>
 - Errors: <https://docs.factuarea.com/mcp/errors>
 - Test mode: <https://docs.factuarea.com/mcp/test-mode>
 - Docs home: <https://docs.factuarea.com> · OpenAPI: <https://docs.factuarea.com/api/openapi>
@@ -1101,7 +1355,7 @@ trial included. Create keys in the dashboard or connect over OAuth.
    is no `search_clients` / `create_client`: a customer is a **role** of a
    contact (`roles: ["customer"]`), and so is a supplier — `assign_contact_role`
    adds the other role to the same tax id instead of duplicating it.
-2. **Stay in the sandbox** until the flow is correct.
+2. **Stay in the sandbox** until the flow is correct (banking has no sandbox).
 3. **Use the discrete transition tool** for state changes, and surface the
    Spanish `message` (or map by `code`) when a tool returns an error.
 4. **Page with the cursor** (`has_more` / `next_cursor`), never with page numbers
@@ -1112,3 +1366,9 @@ trial included. Create keys in the dashboard or connect over OAuth.
    `get_purchase_order_receiving_plan`, `get_*_statuses`), then ask the user to
    confirm each irreversible tool listed under *The ERP* and pass an
    `idempotency_key`.
+6. **Reconcile and pay with a preview and a confirmation.** Read the
+   suggestions (`list_bank_reconciliation_suggestions`) or verify the payees
+   (`verify_bank_payees`), preview the reconciliation
+   (`preview_bank_reconciliation`), tell the person what will happen and wait for
+   their explicit yes, write with an `idempotency_key`, then read the resulting
+   state back (`get_bank_transaction`, `get_bank_payment`).

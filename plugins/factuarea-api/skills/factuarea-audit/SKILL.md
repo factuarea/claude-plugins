@@ -156,6 +156,36 @@ inside the retry loop).
 **Fix:** compute the key once, outside the loop. A regenerated key defeats the
 entire mechanism — each attempt is a new create.
 
+### FCT-IDEM-004 · HIGH · Irreversible banking operation without a key, or retried with a new one
+
+**Fires when** raw HTTP calls one of these without `Idempotency-Key` or with a new
+key on each retry, or when a job, cron or loop re-runs an SDK call or a CLI
+command for one of them without passing a stored key:
+
+- reconcile and undo: `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/reconcile`,
+  `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/unreconcile`
+- reconciliation batch: `POST /v1/companies/{company}/bank-reconciliation-batches`
+- confirm a finding: `POST /v1/companies/{company}/bank-detection-findings/{finding}/confirm`
+- expense from a movement: `POST /v1/companies/{company}/bank-transactions/{bank_transaction}/create-expense`
+- issue, mark as sent, close or cancel a remittance:
+  `POST /v1/companies/{company}/sepa-batches/{sepa_batch}/{issue|send|close|cancel}`
+- revoke a mandate, or revoke or regenerate its signature link:
+  `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/revoke`,
+  `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link/{revoke|regenerate}`
+- revoke a bank connection: `POST /v1/companies/{company}/bank-connections/{connection}/revoke`
+- create and approve a payment: `POST /v1/companies/{company}/bank-payments`,
+  `POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`
+
+Every other banking, treasury or SEPA operation the spec marks `x-irreversible`
+(status report, loan early repayment, deletions…) counts the same.
+**Does not fire when** the call goes through an official SDK or the CLI, which
+attach the key and reuse it across their own retries.
+**Fix:** one key per intent, computed outside the retry loop and stored with the
+decision, and a confirmation from the person, told the concrete consequence,
+before the first call. Report these here rather than under FCT-IDEM-001 or
+FCT-IDEM-003. Symptom if unfixed: a retry under a new key is a second intent, and
+it can order a payment twice.
+
 ---
 
 ## Family 3 — API key security
@@ -200,6 +230,34 @@ while the code believes it is in test.
 **Fires when** the key, the `Authorization` header or `whsec_…` reaches a logger,
 an error report, or an exception message.
 **Fix:** redact before logging. Log `request_id` instead — that's what support needs.
+
+### FCT-KEY-005 · HIGH · One-time bank secret stored or logged
+
+**Fires when** one of these reaches a log, an error report, the database in clear
+text or a shared cache, or when the code rebuilds it from the state of the
+resource:
+
+- the `secret` or `url` of a mandate signature link, returned by
+  `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link` and
+  `POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link/regenerate`
+- the `authorization_url` of a bank payment, returned by
+  `POST /v1/companies/{company}/bank-payments` and
+  `POST /v1/companies/{company}/bank-payments/{bank_payment}/approve`
+- the bank authorization `url` of
+  `POST /v1/companies/{company}/bank-connections/authorizations` and
+  `POST /v1/companies/{company}/bank-connections/{connection}/reauthorize`
+
+**Does not fire when** it is handed to the holder and discarded (shown, redirected
+to, or emailed with
+`POST /v1/companies/{company}/sepa-mandates/{sepa_mandate}/signature-link/send`),
+nor when a payment still in `pending_sca` is read again with
+`GET /v1/companies/{company}/bank-payments/{bank_payment}` to send the holder to
+its `authorization_url`.
+**Fix:** hand it to the holder, keep no copy and redact those fields in request
+and response logging. A lost or leaked signature link is regenerated (that kills
+the previous one): its secret is never readable again, and the idempotent
+repetition of the call returns it as `null`. A lost bank authorization is started
+again.
 
 ---
 

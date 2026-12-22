@@ -156,6 +156,54 @@ same `Factuarea-Event-Id`) in both envelopes. If one receiver serves both, a
 single table of processed ids covers it; two tables would process the event
 twice.
 
+## Banking and purchase-payment events
+
+Signature, dedup and retries work as above. Take names and payload fields from
+the `webhooks` block of the spec.
+
+**Paying a purchase is not one event:**
+
+- `purchase_invoice.payment_registered` is sent whenever a payment is registered
+  on a purchase, a bank reconciliation that writes it included.
+- `purchase_invoice.paid` follows it only when that payment settles the invoice.
+  Registering a payment did not send `paid` before, so a receiver already
+  subscribed to it now gets it for those payments too.
+- Marking a purchase as paid in one step
+  (`POST /v1/companies/{company}/purchase-invoices/{purchase_invoice}/mark-paid`)
+  sends `paid` **alone**, with no `payment_registered`.
+- `purchase_invoice.payment_reverted` is sent when a payment is reverted.
+- Reconciling a movement with a payment that was already recorded
+  (`matched_only`) registers nothing, so it sends none of these.
+
+Assume no order, and not that `payment_registered` and `paid` arrive together:
+read the invoice by its `id`
+(`GET /v1/companies/{company}/purchase-invoices/{purchase_invoice}`) and go by
+`status`, `paid_amount` and `pending_amount`.
+
+**Reconciliation.** Reconciling and undoing send `bank_transaction.reconciled`
+and `bank_transaction.unreconciled`, once per operation and not per allocation
+(`data.allocations`, `data.allocation_count`).
+
+**The other families** are `bank_account.*`, `bank_statement.*`,
+`bank_connection.*`, `bank_rule.*`, `sepa_mandate.*`, `sepa_batch.*`,
+`bank_payment.*` and `treasury.alert_*`, plus more `bank_transaction.*` names,
+`bank_settlement.detected` and `tax_report.payment_recorded`. Read before you
+write the handler:
+
+- `bank_settlement.detected` is not only about settlements: it announces any new
+  finding waiting for a person, and `data.object.kind` says which one
+  (`own_transfer`, `tax_charge`, `loan_installment`, …).
+- Importing a statement sends one `bank_statement.imported`, not one
+  `bank_transaction.created` per line.
+- `bank_statement.deleted` and `bank_rule.deleted` carry only `id`, `object` and
+  `deleted`; the `data.object` of `bank_transaction.categorized` is the
+  classification, not the movement.
+- `sepa_batch.returned` carries the whole remittance, once per returned item.
+- `bank_payment.*` shows the order as it is at delivery time: read its `status`.
+
+Payloads minimise data: third-party IBANs come masked, there are no balances and
+a payment's `authorization_url` is always `null`.
+
 ## Acknowledge fast, work later
 
 Respond `2xx` as soon as the delivery is verified and recorded. Any 2xx counts
@@ -302,12 +350,18 @@ fields — route by `company_id`, branch on `account_relationship`.
 - [ ] `2xx` returned before any heavy work; the work is queued.
 - [ ] Handler tolerates redelivery and out-of-order events.
 - [ ] The signing secret comes from the environment, never from source.
+- [ ] Purchase payments: `payment_registered` alone never marks a purchase as
+      paid, and `paid` is not added up as money paid without reading
+      `pending_amount`.
+- [ ] Banking events are treated as additive (an unknown name or field is not an
+      error), with no guaranteed order.
 
 ## Documentation (source of truth)
 
 - Webhooks guide: <https://docs.factuarea.com/guides/webhooks>
 - Event catalog: <https://docs.factuarea.com/guides/events>
 - Account webhooks: <https://docs.factuarea.com/guides/account-webhooks>
+- Banking and treasury release notes: <https://docs.factuarea.com/changelog/banking-treasury-public-api>
 - Deduplication: <https://docs.factuarea.com/guides/webhook-deduplication>
 - SDK verifiers: <https://docs.factuarea.com/sdks#verifying-webhooks>
 - Live OpenAPI spec: <https://api.factuarea.com/v1/openapi.json> (`webhooks` block) — **root route**, no `/companies/{company}` segment

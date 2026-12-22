@@ -7,7 +7,9 @@ control documents (DeCA), recurring & purchase invoices, sales orders, purchase
 orders and goods receipts, warehouses with stock transfers and reservations,
 fulfilment and carriers, returns, storefront credentials, contacts — customers and
 suppliers are roles of one contact — products, price lists, document series,
-taxes, VeriFactu (AEAT), tasks and projects, and webhooks for Spanish companies.
+banking and treasury (bank accounts, statements, reconciliation, SEPA remittances
+and payments), taxes, VeriFactu (AEAT), tasks and projects, and webhooks for
+Spanish companies.
 
 The plugin ships two things:
 
@@ -82,8 +84,10 @@ quarter's unpaid invoices", "create a draft invoice for Acme S.L.", "check the
 VeriFactu chain", "add a webhook endpoint", "list the tasks assigned to me this
 week", "prepare the DeCA for tomorrow's delivery notes", "show me the serving
 plan of this sales order", "what is still pending to receive on this purchase
-order", "move 20 units to the second warehouse". The skill loads
-automatically to guide those calls; you can also invoke it manually:
+order", "move 20 units to the second warehouse", "reconcile this bank movement
+with its invoice", "what will my cash look like in three months", "prepare a
+SEPA direct debit remittance". The skill loads automatically to guide those
+calls; you can also invoke it manually:
 
 ```text
 /factuarea-mcp:factuarea-mcp
@@ -93,24 +97,30 @@ automatically to guide those calls; you can also invoke it manually:
 
 - **Connecting** via OAuth (consent with company + environment selection) or an
   API key header.
-- **Channel policy** — an API key with scope `*` reaches **893 tools**; OAuth reaches
-  **757**, because **136** sit behind scopes the consent catalog never grants —
+- **Channel policy** — an API key with scope `*` reaches **1077 tools**; OAuth reaches
+  **905**, because **172** sit behind scopes the consent catalog never grants —
   account and credential administration, account
   webhooks and request logs, `verifactu:write`,
-  connected stores, workforce actions taken on someone's behalf, and
+  connected stores, workforce actions taken on someone's behalf,
   irreversible operations such as `delivery_notes:gdpr_forget`,
   `automations:delete`, `warehouses:delete` or the storefront credentials
-  (`storefront_keys:*`). Managed-account tools need the privileged scope
-  `accounts:*`, which `*` does not cover and OAuth never grants, and the
-  account-administration tools need their own scopes too; bulk import of managed
-  accounts has no MCP tool.
-- **50 tool domains** with their tool counts, OAuth reach and scopes — tasks and
+  (`storefront_keys:*`), and reading bank accounts and movements or working with
+  the bank connection (`bank_accounts:read`, `bank_transactions:read`,
+  `bank_connections:read`, `bank_connections:write`). Managed-account tools need
+  the privileged scope `accounts:*`, which `*` does not cover and OAuth never
+  grants, and the account-administration tools need their own scopes too; bulk
+  import of managed accounts has no MCP tool. Bank payments
+  (`bank_payments:read`, `bank_payments:write`) and starting, renewing or
+  revoking a bank connection (`bank_connections:connect`) are privileged too:
+  only an API key that names the scope reaches them.
+- **52 tool domains** with their tool counts, OAuth reach and scopes — tasks and
   projects (deleting them is API-key only), the ERP families (sales orders,
   purchase orders and goods receipts, warehouses and stock, fulfilment and
-  carriers, returns, storefront credentials), users, notifications, the agenda and
-  the PDF template library among them — plus which tools also need a plan module
-  (the six ERP modules come with Avanzado and Enterprise) and how feature flags
-  further narrow what's listed.
+  carriers, returns, storefront credentials), banking and treasury, users,
+  notifications, the agenda and the PDF template library among them — plus which
+  tools also need a plan module (the six ERP modules come with Avanzado and
+  Enterprise, banking with every plan and SEPA remittances from Profesional) and
+  how feature flags further narrow what's listed.
 - **Discovery** — the tools you get come from `tools/list` (scopes, plan and
   modules), never from a fixed list.
 - **The ERP** — sales orders (serving plan, delivery notes per warehouse,
@@ -120,6 +130,19 @@ automatically to guide those calls; you can also invoke it manually:
   returns with refund preview, which tools are irreversible and need the user's
   confirmation plus an `idempotency_key`, and the import of warehouses, initial
   stock and orders from a file.
+- **Banking and treasury** — reconciliation with a read-only preview first
+  (`preview_bank_reconciliation`, then `reconcile_bank_transaction`) and its undo
+  (`unreconcile_bank_transaction`); SEPA mandates and remittances
+  (`create_sepa_mandate`, `create_sepa_batch`, `issue_sepa_batch`); the cash
+  forecast and treasury reports (`get_treasury_forecast`); and privileged bank
+  payments, from the Profesional plan, that verify the payee first
+  (`verify_bank_payees`, `create_bank_payment`, `approve_bank_payment`).
+  Irreversible tools need the user's confirmation plus an `idempotency_key`,
+  reused only to retry the same call. An OAuth connection can reconcile and undo
+  but cannot list movements or run the preview, so previewing first needs an API
+  key. Statement imports, attachment uploads and downloads, loan schedule files
+  and the bank's status report of a remittance have no tool (use the REST API),
+  and a signed mandate document is uploaded from the web app.
 - **PDF templates and presentation** — the template, brand, preview and artifact
   tools (`pdf_templates:read` / `pdf_templates:write`, previews also `pdfs:read`),
   sales and purchase orders and the six warehouse sheets as part of the library,
