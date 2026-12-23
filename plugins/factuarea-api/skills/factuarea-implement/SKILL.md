@@ -231,6 +231,10 @@ integrations there:
 - **No sandbox.** A `fact_test_` key answers
   `403 module_not_available_in_sandbox`: build against the schemas of the spec
   with your own stubs, and make the first live calls reads.
+- **Two families are not available yet.** Listing banks and starting a connection
+  answer `422` with the subcode `provider_not_released`; verifying payees and
+  creating a payment order, `422 bank_payment_not_released`. Don't build a flow
+  that depends on them: import statement files and issue SEPA remittances.
 - **Privileged scopes.** `*` doesn't cover `bank_connections:connect`,
   `bank_payments:read` or `bank_payments:write`: a key lists them by name. Keep
   that key in your own server-side process, never in a browser nor in a service

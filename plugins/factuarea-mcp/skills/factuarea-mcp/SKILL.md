@@ -1025,6 +1025,11 @@ blind. Names are as in `tools/list`; read each input schema before calling.
 | SEPA mandates and remittances | `create_sepa_mandate`, `get_sepa_mandate_signature_link`, `create_sepa_batch`, `add_sepa_batch_items`, `issue_sepa_batch`, `download_sepa_batch_file` |
 | Bank payments | `verify_bank_payees`, `create_bank_payment`, `approve_bank_payment`, `cancel_bank_payment`, `get_bank_payment` |
 
+- **Connecting a bank and ordering payments are not available yet.** The tools of
+  the "Bank connection" and "Bank payments" rows are published but refuse today:
+  `422` with the subcode `provider_not_released`, or `422
+  bank_payment_not_released`. Don't try them or offer them: tell the person, import
+  the statement in the app, and pay suppliers with a SEPA remittance.
 - **Ask before the irreversible ones, and pass an `idempotency_key`.** Name the
   record and what will happen, wait for the person's explicit confirmation, and
   reuse the key only to retry that same call: a new key is a new intention.

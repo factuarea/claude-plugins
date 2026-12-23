@@ -112,7 +112,9 @@ calls; you can also invoke it manually:
   import of managed accounts has no MCP tool. Bank payments
   (`bank_payments:read`, `bank_payments:write`) and starting, renewing or
   revoking a bank connection (`bank_connections:connect`) are privileged too:
-  only an API key that names the scope reaches them.
+  only an API key that names the scope reaches them, and neither of the two is
+  available yet: they answer `422` (`provider_not_released`,
+  `bank_payment_not_released`).
 - **52 tool domains** with their tool counts, OAuth reach and scopes — tasks and
   projects (deleting them is API-key only), the ERP families (sales orders,
   purchase orders and goods receipts, warehouses and stock, fulfilment and
