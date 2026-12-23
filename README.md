@@ -56,9 +56,14 @@ path is OAuth:
 Prefer your own API key? Connect with a static header instead:
 
 ```bash
+read -rs FACTUAREA_API_KEY && export FACTUAREA_API_KEY   # paste the key; nothing is shown
 claude mcp add --transport http factuarea https://mcp.factuarea.com \
-  --header "Authorization: Bearer fact_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+  --header 'Authorization: Bearer ${FACTUAREA_API_KEY}'
 ```
+
+The key stays out of the shell history and of the configuration file: Claude Code
+stores the variable's name (hence the single quotes) and reads it when it
+connects, so set it wherever you start Claude Code.
 
 Use a `fact_test_` key for the isolated sandbox (external effects off). The
 canonical endpoint is the root `https://mcp.factuarea.com`; the older

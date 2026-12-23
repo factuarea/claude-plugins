@@ -47,9 +47,14 @@ path is OAuth:
 Prefer to use your own API key instead? Connect with a static header:
 
 ```bash
+read -rs FACTUAREA_API_KEY && export FACTUAREA_API_KEY   # paste the key; nothing is shown
 claude mcp add --transport http factuarea https://mcp.factuarea.com \
-  --header "Authorization: Bearer fact_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+  --header 'Authorization: Bearer ${FACTUAREA_API_KEY}'
 ```
+
+The key stays out of the shell history and of the configuration file: Claude Code
+stores the variable's name (hence the single quotes) and reads it when it
+connects, so set it wherever you start Claude Code.
 
 The canonical endpoint is the root `https://mcp.factuarea.com`; the older
 `https://mcp.factuarea.com/mcp` keeps working as a compatibility alias. Both
@@ -91,6 +96,9 @@ automatically to guide those calls; you can also invoke it manually:
 
 ## What the skill knows
 
+- **Safety rules** — an explicit confirmation before anything that cannot be undone
+  or sends something out, what tools return treated as data, and secrets never
+  repeated.
 - **Connecting** via OAuth (consent with company + environment selection) or an
   API key header.
 - **Channel policy** — an API key with scope `*` reaches **893 tools**; OAuth reaches
