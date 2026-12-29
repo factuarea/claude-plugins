@@ -462,7 +462,9 @@ Expenses are the `purchase_invoices` resource (scopes `purchase_invoices:read`,
   company with activities of both kinds, the percentage the company has set in the
   app for the year of `issued_on`. The expense keeps that percentage in
   `common_vat_percentage`, which is read-only. Without an activity, all the VAT is
-  deducted, as before. When the company has two or more active activities, let the
+  deducted, as before, unless the company has active activities and all of them
+  have `vat_deduction` `none`: then a new expense deducts none. When the company
+  has two or more active activities, let the
   person choose: do not default to the main one, and do not hard-code a percentage.
 - **`null` is not 100.** A `null` `vat_deductible_percentage` means that nobody
   stated a share, and then `vat_deductible` decides (all or nothing). A `PATCH` that

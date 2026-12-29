@@ -673,7 +673,8 @@ interchangeable**:
 1. **`list_company_activities` first** (no arguments, not paginated): the main
    activity first and the archived ones last, each with `vat_deduction` (`full` or
    `none`), `is_main` and `archived_at`. The list is empty until the company
-   registers a second activity; with fewer than two active ones there is nothing
+   says in the app whether it deducts the VAT of its expenses or registers a
+   second activity; with fewer than two active ones there is nothing
    to choose, so do not ask. Activities, the yearly percentage of shared expenses
    and the home-office calculation are managed only in the app: no tool writes
    them.
@@ -682,7 +683,8 @@ interchangeable**:
    Send the `id` of an active one as `activity_id`, or `is_common_expense: true`
    for an expense that serves several (accounting fees, the phone line), never
    both. If the user cannot say yet, leave both out and tell them what that means:
-   the expense is saved without an activity and with all its VAT deducted until
+   the expense is saved without an activity and with all its VAT deducted (or
+   none, if all the activities are exempt) until
    someone assigns one.
 3. **Never make up a percentage.** Leave `vat_deductible` and
    `vat_deductible_percentage` out of the lines and the activity proposes the
