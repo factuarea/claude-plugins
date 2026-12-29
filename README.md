@@ -89,6 +89,10 @@ Its skill covers:
 - **The ERP** — orders, goods receipts, stock transfers, fulfilment, returns and
   the file imports, with the tools that are irreversible and need the user's
   confirmation.
+- **Expenses** — categories, the economic activity of each expense, the share of
+  its VAT that is deducted (Modelo 303) as opposed to the share that counts for IRPF
+  (Modelo 130), the VAT classification, fixed assets and the VAT registers. Claude
+  asks for the activity when it cannot know it and never makes up a percentage.
 - **Banking and treasury** — reconciliation with a read-only preview and its
   undo, SEPA mandates and remittances, treasury forecasts and privileged bank
   payments (from the Profesional plan). Irreversible tools need the user's
@@ -130,8 +134,8 @@ Its skill covers:
   what the `fact_test_` sandbox switches off, the `Factuarea-Version` and
   `X-RateLimit-*` response headers, and the shape of the error envelope.
 - **Recipes** that route to the right skill — among them the purchase scanner,
-  expenses with their categories and fixed assets, and the ERP: orders, receiving
-  goods, stock, fulfilment, returns and the storefront.
+  expenses with their categories, activity, deductible shares and fixed assets, and
+  the ERP: orders, receiving goods, stock, fulfilment, returns and the storefront.
 
 ### `factuarea-implement` — building the integration
 
@@ -184,7 +188,8 @@ Its skill covers:
 - **An ordered plan** — breaking first, verified in the sandbox (except banking,
   which test companies do not have), with a checklist for the PDF template,
   presentation and business-data contract, another for the omnichannel ERP
-  contract and a third for the banking and treasury contract.
+  contract, a third for the banking and treasury contract and a fourth for the
+  activity and deductible shares of an expense.
 
 ## Resources
 

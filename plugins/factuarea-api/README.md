@@ -61,8 +61,8 @@ They load by context; you can also invoke one by name, e.g.
   what the `fact_test_` sandbox switches off, the `Factuarea-Version` and
   `X-RateLimit-*` response headers, and the shape of the error envelope.
 - **Recipes** that route to the right skill — among them the purchase scanner,
-  expenses with their categories and fixed assets, and the ERP: orders, receiving
-  goods, stock, fulfilment, returns and the storefront.
+  expenses with their categories, activity, deductible shares and fixed assets, and
+  the ERP: orders, receiving goods, stock, fulfilment, returns and the storefront.
 
 ### `factuarea-implement` — building the integration
 
@@ -123,11 +123,13 @@ They load by context; you can also invoke one by name, e.g.
   presentation is inactive, `signed_at` deprecated, `pdf_presentation_not_ready`
   as `422`, `publication_context`, offset lists), another for the omnichannel
   ERP contract (module and plan gating, the enumerations that grow, the main
-  template covering the order types, `Idempotency-Key` on irreversible operations)
-  and a third for the banking and treasury contract (module and plan gating, new
+  template covering the order types, `Idempotency-Key` on irreversible operations),
+  a third for the banking and treasury contract (module and plan gating, new
   scopes that `*` does not always cover, `Idempotency-Key` on irreversible
   operations, the expense-payment events and payouts that return to `ingested`
-  when un-reconciled).
+  when un-reconciled) and a fourth for the activity and deductible shares of an
+  expense (`vat_deductible: true` no longer means all of the VAT, lines resent
+  without their share, new `422`s, the figures of the Modelo 130 and 303).
 
 ## PDF templates, presentation and business data
 

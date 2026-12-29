@@ -288,6 +288,38 @@ the published spec; if the pinned SDK lacks them, say so and cite the operation 
 `METHOD /path` rather than inventing a method. Announcement of the change:
 <https://docs.factuarea.com/changelog/banking-treasury-public-api>.
 
+## Upgrading to the expense activity and deductible share contract
+
+This release lets an expense belong to one economic activity of the company, or be
+shared by several, and deduct only part of the VAT of a line. It adds one
+operation (`GET /v1/companies/{company}/activities`), four response fields and
+three optional request fields, and removes or renames nothing. Most rows can reach
+an integration that never sends the new fields, because a person can set them in
+the app on any expense. Check each point against the user's code, with a
+`file:line`:
+
+| # | What changed | Who it breaks | What to look for |
+| --- | --- | --- | --- |
+| 1 | Every expense carries `activity_id`, `is_common_expense` and `common_vat_percentage`, and every line `vat_deductible_percentage`: in all the operations that return an expense and in the `data.object` of the `purchase_invoice.*` events. | Strict deserializers that reject unknown fields. | Closed models of the expense and its lines. |
+| 2 | `vat_deductible: true` now means that **some** of the VAT of the line is deducted, not all of it. | Code that adds up the whole VAT of those lines as deductible. | Apply `vat_deductible_percentage` to the VAT of each line, round each line to the cent and then add up. A `null` percentage means that nobody stated a share: `vat_deductible` decides, all or nothing. |
+| 3 | `PATCH /v1/companies/{company}/purchase-invoices/{purchase_invoice}` still replaces `lines` as a whole. A line resent with `vat_deductible: true` and no percentage is saved as fully deducted, so a partial share is lost; a line resent with neither field takes the proposal of the activity. | Code that reads an expense, maps it to its own model and sends the lines back. | Carry both fields unchanged and keep `null` as `null`, never as `100`. Omit `lines` when they do not change. |
+| 4 | `common_vat_percentage` is read-only: changing it answers `400 parameter_unknown`; sending back the value the expense already has is accepted. The same now holds for `documented_without_invoice` and `source_document`, which used to be refused even unchanged. | Code that turns unset fields into `null`, or that posts the body of one expense to create another. | On a create, leave the three out. |
+| 5 | New `422`s on creating and updating an expense: `common_vat_percentage_required`, `vat_deductibility_conflict` (with `line_index`) and `business_rule_violation` with `"subcode": "invalid_expense_activity"`. The first one can also reach an update that moves a shared expense to a year without that percentage. | Code that retries a `422`, or shows a generic failure. | Branch on `error.code` and `error.subcode`. `common_vat_percentage_required` waits for a person: the company sets that percentage in the app, and the integration must not make one up. |
+| 6 | The reference described `deductible_percentage` as a share of the input VAT. That text was wrong: the field has always been the share of the expense that counts for IRPF, in box [02] of the Modelo 130. Only the description changed. | Code that sent it to deduct part of the VAT. | Send the VAT share in `lines[].vat_deductible_percentage`, and have the user review the expenses already sent. |
+| 7 | Some report figures change. Box [02] of the Modelo 130 also counts the VAT that is not deducted, and the equivalence surcharge, in expenses with an activity, shared or with a stated VAT share, and in every expense issued from 1 January 2027. The Modelo 303 of the fourth quarter includes the yearly adjustment of shared expenses (box [44]) in `totals.resultadoLiquidacion`, with no key of its own. The received VAT register can take one more row per deducted share. | Code that rebuilds those figures from the expenses and compares them. | Expenses issued in 2026 without an activity or a stated share keep their figures. |
+| 8 | `warning_codes` of the reports gains `expenses_without_activity`, `common_vat_definitive_missing` and `common_expenses_without_percentage`. None of them blocks a report. | Exhaustive `switch` / union types with no default (breaking-for-you, per step 4). | Fall back to the text at the same index of `warnings`. |
+
+Also additive: the expense list takes the filters `activity_id` (an id or `none`)
+and `is_common_expense`. Activities and the yearly percentage are managed in the
+app only, so no operation writes them. Code that split an expense into a deductible
+line and a non-deductible one to deduct part of its VAT can go back to one line with
+its share.
+
+SDK method names for the new operation exist only in versions regenerated from the
+published spec; if the pinned SDK lacks them, say so and cite the operation as
+`METHOD /path` rather than inventing a method. Announcement of the change:
+<https://docs.factuarea.com/changelog/expense-activities-and-deductions>.
+
 ## Step 5 — The report
 
 Group by class, breaking first, and inside each group order by dependency: what

@@ -1,6 +1,6 @@
 ---
 name: factuarea-mcp
-description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring invoices & expenses, banking and treasury (bank accounts, statements and movements, the PSD2 bank connection, reconciliation, bank rules and expense capture from movements, settlement and loan detection, cash forecasts, SEPA mandates and remittances, bank payment orders), sales orders, purchase orders and goods receipts, warehouses with stock transfers and reservations, fulfilment and carriers, returns, storefront credentials, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), FacturaE, tax reports (Modelo 303, 130 and 347, the Modelo 130 filing mark and the VAT registers), expense categories, the VAT classification of expenses and fixed assets (bienes de inversión), PDF templates and per-document presentation (orders and warehouse sheets included), time tracking, tasks and projects, automations and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their business data — search/create/send invoices, reconcile a bank movement or undo a reconciliation, issue a SEPA remittance, order a bank payment, read the cash forecast, confirm a sales order and serve it from a warehouse, post a goods receipt, move stock between warehouses, ship a delivery, process a return, manage contacts, classify an expense or register an investment good, mark a Modelo 130 quarter as filed, export the VAT registers, choose or revise the PDF template of a document, issue the DeCA for a road freight transport (also proposed from shipments and stock transfers), follow tasks and projects and link them to ERP documents, import warehouses, initial stock and orders from a file, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, tool errors (`isError` results with their `_meta` contract), ETag/CAS preconditions, pending PDFs, and test (sandbox) mode.
+description: Operate the Factuarea MCP server — invoicing, quotes, pro-formas, delivery notes, transport control documents (DeCA), recurring invoices & expenses, banking and treasury (bank accounts, statements and movements, the PSD2 bank connection, reconciliation, bank rules and expense capture from movements, settlement and loan detection, cash forecasts, SEPA mandates and remittances, bank payment orders), sales orders, purchase orders and goods receipts, warehouses with stock transfers and reservations, fulfilment and carriers, returns, storefront credentials, contacts (customers and suppliers are roles of one contact), products, price lists, document series, taxes, VeriFactu (AEAT), FacturaE, tax reports (Modelo 303, 130 and 347, the Modelo 130 filing mark and the VAT registers), expense categories, the economic activity of an expense and the deductible share of its VAT and IRPF, the VAT classification of expenses and fixed assets (bienes de inversión), PDF templates and per-document presentation (orders and warehouse sheets included), time tracking, tasks and projects, automations and webhooks for Spanish companies. Use this when the user has the Factuarea MCP connected (or wants to connect it) and asks Claude to read or act on their business data — search/create/send invoices, reconcile a bank movement or undo a reconciliation, issue a SEPA remittance, order a bank payment, read the cash forecast, confirm a sales order and serve it from a warehouse, post a goods receipt, move stock between warehouses, ship a delivery, process a return, manage contacts, classify an expense, assign it to an activity, deduct only part of its VAT or register an investment good, mark a Modelo 130 quarter as filed, export the VAT registers, choose or revise the PDF template of a document, issue the DeCA for a road freight transport (also proposed from shipments and stock transfers), follow tasks and projects and link them to ERP documents, import warehouses, initial stock and orders from a file, check VeriFactu, configure webhooks — and to interpret scopes, cursor pagination, tool errors (`isError` results with their `_meta` contract), ETag/CAS preconditions, pending PDFs, and test (sandbox) mode.
 ---
 
 # Factuarea MCP server
@@ -316,7 +316,10 @@ other document: see *PDF templates, presentation and artifacts*.
 
 The counts above are a snapshot and the catalog grows. **Discover the tools at
 runtime with `tools/list`**: it is the authoritative list for the current
-session, and a tool missing from this table is not missing from the server.
+session, and a tool missing from this table is not missing from the server. For
+example, `list_company_activities` (*Company account* domain,
+`purchase_invoices:read`, reachable by OAuth) is newer than that measurement, so
+no count above includes it.
 
 ### PDF templates, presentation and artifacts
 
@@ -631,7 +634,7 @@ send it according to the recurrence's `generation_mode`; it needs the
 `recurring_invoices` module and an `idempotency_key`). Pick the tool that names
 the transition.
 
-### Expenses: categories, VAT classification, fixed assets and VAT registers
+### Expenses: categories, activity, deductible shares, VAT classification, fixed assets and VAT registers
 
 These tools use the scopes the expense and tax report tools already had
 (`purchase_invoices:*`, `tax_reports:*`); no new scope exists. Names are as in
@@ -655,6 +658,99 @@ These tools use the scopes the expense and tax report tools already had
 3. `search_purchase_invoices` filters by `expense_category_id`: a category id
    (archived ones too) or `none` for the expenses without category. An unknown
    id, or one from another company, gives an empty list, not a `404`.
+
+**Activity and deductible shares.** A company can run several economic
+activities, and some may not give the right to deduct VAT (for example one whose
+sales are exempt). An expense belongs to one activity, is shared by several or has
+none. Two percentages say how much of it is deducted, and they are **not
+interchangeable**:
+
+| Field | Set on | Tax | What it does |
+| --- | --- | --- | --- |
+| `vat_deductible_percentage` | each line | VAT, Modelo 303 | Share of the VAT of that line that is deducted. In a domestic purchase the whole base goes to [28] and only that share of the VAT to [29]; at 0 the line stays out of both |
+| `deductible_percentage` | the whole expense | IRPF, Modelo 130 | Share of the expense that counts in box [02]. It never changes the VAT |
+
+1. **`list_company_activities` first** (no arguments, not paginated): the main
+   activity first and the archived ones last, each with `vat_deduction` (`full` or
+   `none`), `is_main` and `archived_at`. The list is empty until the company
+   registers a second activity; with fewer than two active ones there is nothing
+   to choose, so do not ask. Activities, the yearly percentage of shared expenses
+   and the home-office calculation are managed only in the app: no tool writes
+   them.
+2. **With two or more active activities, ask when you do not know which one the
+   expense belongs to.** Do not guess it from the supplier or the description.
+   Send the `id` of an active one as `activity_id`, or `is_common_expense: true`
+   for an expense that serves several (accounting fees, the phone line), never
+   both. If the user cannot say yet, leave both out and tell them what that means:
+   the expense is saved without an activity and with all its VAT deducted until
+   someone assigns one.
+3. **Never make up a percentage.** Leave `vat_deductible` and
+   `vat_deductible_percentage` out of the lines and the activity proposes the
+   share: all the VAT with `vat_deduction` `full`, nothing with `none`, and, in a
+   shared expense of a company with activities of both kinds, the percentage the
+   company has set for that year (returned as `common_vat_percentage`, read-only).
+   Send `vat_deductible_percentage` (0 to 100, up to two decimals; it also works
+   without activities) or `deductible_percentage` (100 when omitted) only with a
+   figure the user gave you. Which share applies is a decision of the user and
+   their tax adviser: say what was applied, do not recommend one.
+4. **A partly deductible expense is still one line.** Never split it into a
+   deductible line and a non-deductible one: send the line once with its
+   `vat_deductible_percentage`. The VAT, the `total` and what the supplier is paid
+   do not change.
+
+For example, with 80 set in the app for the shared expenses of 2026, these
+arguments of `create_purchase_invoice` record accounting fees shared by a
+photography studio and its music lessons:
+
+```json
+{ "supplier_id": "<contact id>", "external_invoice_number": "F-2026-118",
+  "issued_on": "2026-11-10", "is_common_expense": true,
+  "lines": [{ "description": "Accounting services", "quantity": 1,
+              "unit_price": 100, "tax_rate": 21 }] }
+```
+
+The line comes back with `vat_deductible_percentage` 80: 16.80 of its 21.00 of VAT
+are deducted, and the `total` is still 121.00.
+
+- **Editing.** In `update_purchase_invoice` an omitted field keeps its value,
+  `activity_id: null` removes the activity, and assigning an activity clears the
+  shared mark and the other way round. Change only the activity and the lines that
+  followed the previous proposal take the new one, while a share set by hand
+  stays. When you do send `lines`, they replace the current ones, so send
+  `vat_deductible` and `vat_deductible_percentage` of each line **as you read
+  them**: a `null` percentage means nobody stated a share, which is not the same as
+  100; with `vat_deductible` alone a partial share is lost, and with neither field
+  the line takes the proposal of the activity again. Once the quarter is filed in
+  the Modelo 130, the activity and the shares of a `pending` or `paid` expense are
+  locked (`422 business_rule_violation`, subcode
+  `purchase_invoice_fiscal_period_filed`).
+- **Filters.** `search_purchase_invoices` takes `activity_id` (archived ones too,
+  or `none` for the expenses that have no activity and are not shared) and
+  `is_common_expense`.
+- **Expenses that start without an activity.** Those created from a scan, from a
+  bank movement or automatically: assign it afterwards with
+  `update_purchase_invoice`. When the company has two or more active activities,
+  the 303 and the 130 warn about the ones still pending
+  (`expenses_without_activity`).
+- **Errors.** `422 common_vat_percentage_required`: a shared expense needs the
+  percentage of its year and the company has not set it. Have the user set it in
+  the app (Settings › Company details; ES: Ajustes › Datos de la empresa) or give
+  you the share of each line; do not fill it in yourself.
+  `422 vat_deductibility_conflict` (with `line_index`): `vat_deductible` and the
+  percentage of a line contradict each other, so send only the percentage.
+  `422 business_rule_violation` with subcode `invalid_expense_activity`: an
+  archived activity, or an activity together with `is_common_expense`.
+  `400 parameter_unknown` on `common_vat_percentage`: it cannot be changed here.
+- **In the reports.** Box [02] of the Modelo 130 also counts the VAT that is not
+  deducted, and the equivalence surcharge, of every expense with an activity,
+  shared or with a stated VAT share, and of **every** expense issued from 1 January
+  2027; the other expenses of 2026 keep their figures. In the fourth quarter, once
+  the company has set the final percentage of the year in the app, the Modelo 303
+  adjusts in box [44] the VAT deducted in the shared expenses of the whole year:
+  `totals.resultadoLiquidacion` of `preview_tax_report` already includes it, with
+  no key of its own. Two more warnings of that quarter say what is missing,
+  `common_vat_definitive_missing` and `common_expenses_without_percentage`. No
+  warning blocks a report: read them to the user.
 
 **VAT classification (`operation_class`).** The class decides which boxes of the
 Modelo 303 take the input VAT of an expense. It is a closed set:
@@ -708,9 +804,9 @@ quarter of the purchase: its quota goes into the Modelo 130 of each quarter.
    string such as `"25.00"`, never above the maximum of the type),
    `business_use_percent` (`"100.00"` when it is used only for the activity) and
    an optional `name`. Factuarea derives the amortizable value from the line
-   (base after discount plus the VAT that is not deductible): do not send it. A
-   line without the block is an ordinary expense; do not use the block for
-   consumables or services.
+   (base after discount plus the part of its VAT that is not deducted) and updates
+   it when that share changes: do not send it. A line without the block is an
+   ordinary expense; do not use the block for consumables or services.
 2. **Editing keeps assets by `id`.** When you resend `lines`, send each asset's
    block with its `id` (read it in `get_purchase_invoice`, `lines[].fixed_asset.id`)
    to keep and update that asset. A line sent without the block, or without the
@@ -760,9 +856,9 @@ rejection as when it generates the 130. `reopen_tax_report` only works on the
 **last** filed quarter of the year (`422 tax_report_reopen_blocked` otherwise,
 `404 tax_report_filing_not_found` without a mark) and lets the quotas be
 recalculated; marking again undoes it. Over MCP the Modelo 130
-(`generate_tax_report_130`, `preview_tax_report`) comes with box [02] already
-summed with the amortization; the split between invoices and amortization is shown
-only in the app.
+(`generate_tax_report_130`) comes with box [02] already summed with the
+amortization and the VAT that is not deducted; the split between invoices,
+non-deducted VAT and amortization is shown only in the app.
 
 **VAT registers.** `get_vat_register_summary` (`book`: `issued`, `received` or
 `investment_goods`; `year`; optional `quarter`; `accumulated`) returns counts,
@@ -1288,7 +1384,8 @@ The codes you will meet most, in either shape:
   `probable_expense_confirmation_required` and
   `difference_filed_period_confirmation_required` are resent with the
   confirmation flag, and the same `idempotency_key`, only after the person
-  agrees.
+  agrees. On an expense, `common_vat_percentage_required` also waits for the
+  person: see *Activity and deductible shares*.
 - **`409`** — duplicate creation, a concurrency lock, a stale version (CAS), or
   `idempotency_key_in_use` (the first call with that key is still running). For
   a stale version, read again and retry with the new one.

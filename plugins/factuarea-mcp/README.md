@@ -82,8 +82,9 @@ run are documented at <https://docs.factuarea.com/mcp/code-mode>.
 Once connected, just ask Claude to work with your Factuarea data — "list this
 quarter's unpaid invoices", "create a draft invoice for Acme S.L.", "check the
 VeriFactu chain", "add a webhook endpoint", "list the tasks assigned to me this
-week", "prepare the DeCA for tomorrow's delivery notes", "show me the serving
-plan of this sales order", "what is still pending to receive on this purchase
+week", "record this supplier invoice as an expense of my music lessons",
+"prepare the DeCA for tomorrow's delivery notes", "show me the serving plan of
+this sales order", "what is still pending to receive on this purchase
 order", "move 20 units to the second warehouse", "reconcile this bank movement
 with its invoice", "what will my cash look like in three months", "prepare a
 SEPA direct debit remittance". The skill loads automatically to guide those
@@ -125,6 +126,12 @@ calls; you can also invoke it manually:
   how feature flags further narrow what's listed.
 - **Discovery** — the tools you get come from `tools/list` (scopes, plan and
   modules), never from a fixed list.
+- **Expenses** — categories, the economic activity of each expense
+  (`list_company_activities`) or its mark as shared by several, the share of the
+  VAT deducted on each line (Modelo 303) as opposed to the share of the expense
+  that counts for IRPF (Modelo 130), the VAT classification, fixed assets and the
+  VAT registers. Claude asks which activity an expense belongs to when it cannot
+  know, and never makes up a percentage or gives tax advice.
 - **The ERP** — sales orders (serving plan, delivery notes per warehouse,
   conversion to invoice), purchase orders and goods receipts (receiving plan,
   rejections, reorder suggestions, invoice matching), warehouses, stock

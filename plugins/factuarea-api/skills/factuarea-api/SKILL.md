@@ -1,6 +1,6 @@
 ---
 name: factuarea-api
-description: Entry point for building on the Factuarea public API — invoicing, quotes, expenses with their categories, VAT classification and fixed assets, sales and purchase orders, goods receipts, warehouses and stock, fulfilment, returns, the storefront, task links to ERP documents, transport control documents proposed from shipments and stock transfers, the import of warehouses, initial stock and orders, contacts (customers and suppliers are roles of one contact), products, price lists, tax reports and VAT registers, bank accounts, statements and transactions, bank connections, reconciliation, SEPA mandates and batches, treasury and payment orders, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
+description: Entry point for building on the Factuarea public API — invoicing, quotes, expenses with their categories, economic activity, deductible shares, VAT classification and fixed assets, sales and purchase orders, goods receipts, warehouses and stock, fulfilment, returns, the storefront, task links to ERP documents, transport control documents proposed from shipments and stock transfers, the import of warehouses, initial stock and orders, contacts (customers and suppliers are roles of one contact), products, price lists, tax reports and VAT registers, bank accounts, statements and transactions, bank connections, reconciliation, SEPA mandates and batches, treasury and payment orders, VeriFactu (AEAT) and webhooks for Spanish businesses. Use this when the user says they want to integrate with Factuarea, asks where to start, asks whether the API supports something, asks how to authenticate or which environment a key points at, or needs to find what the Factuarea documentation says about a topic. Carries the non-negotiable rules of the contract, how to look anything up locally with `factuarea docs`, and routes the job to the skill that owns it — `factuarea-implement` to write the calls, `factuarea-webhooks` for the receiver endpoint, `factuarea-audit` to review code already written, `factuarea-upgrade` after a contract or SDK change. Once the task is one of those four, hand over instead of answering here. Not for operating an existing Factuarea account through MCP tools — that is the separate `factuarea-mcp` plugin.
 ---
 
 # Integrating with Factuarea
@@ -8,10 +8,10 @@ description: Entry point for building on the Factuarea public API — invoicing,
 Factuarea is a multi-tenant invoicing and ERP SaaS for Spanish businesses. Its
 public API (`https://api.factuarea.com/v1`) covers invoices, quotes, pro-formas,
 delivery notes, transport control documents (DeCA, `transport_documents`),
-recurring invoices and expenses (with their categories and VAT
-classification), fixed assets (`fixed_assets`, *bienes de inversión*), the
-purchase scanner (`purchase_scans`), sales orders, purchase orders, goods
-receipts, warehouses with stock transfers, stock reservations and stock
+recurring invoices and expenses (with their categories, economic activity,
+deductible shares and VAT classification), fixed assets (`fixed_assets`,
+*bienes de inversión*), the purchase scanner (`purchase_scans`), sales orders,
+purchase orders, goods receipts, warehouses with stock transfers, stock reservations and stock
 availability, carriers, returns, the storefront and its credentials, the
 stock-movement ledger (`stock_movements`), the import of warehouses, initial
 stock and orders, task links to ERP documents, contacts, products, price lists,
@@ -433,7 +433,7 @@ operations:
 
 → **`factuarea-implement`** for the calls, **`factuarea-audit`** before production.
 
-**"I want to record expenses with their category and VAT classification, amortize investment goods, mark the Modelo 130 as filed or export the VAT registers."**
+**"I want to record expenses with their category, activity, deductible share and VAT classification, amortize investment goods, mark the Modelo 130 as filed or export the VAT registers."**
 Expenses are the `purchase_invoices` resource (scopes `purchase_invoices:read`,
 `:write` and `:delete`); the filing mark and the VAT registers use
 `tax_reports:read` and `:write`. No new scope exists for any of this.
@@ -441,11 +441,57 @@ Expenses are the `purchase_invoices` resource (scopes `purchase_invoices:read`,
 | Group | Operations |
 | --- | --- |
 | Expense categories | `GET /v1/companies/{company}/purchase-invoices/expense-categories` (`status`: `active` by default, `archived` or `all`; each category carries `archived_at`) · `POST /v1/companies/{company}/purchase-invoices/expense-categories` (`name`, 1 to 100 characters, unique in the company ignoring case; `201` with `Location`) · `PATCH /v1/companies/{company}/purchase-invoices/expense-categories/{expense_category}` (rename; only `name`) · `POST /v1/companies/{company}/purchase-invoices/expense-categories/{expense_category}/archive` · `POST /v1/companies/{company}/purchase-invoices/expense-categories/{expense_category}/restore` |
-| Filter expenses | `GET /v1/companies/{company}/purchase-invoices` takes `expense_category_id`: a category id, archived ones included, or `none` for the expenses without category; an unknown or foreign id gives an empty page, never an error |
+| Activities of the company | `GET /v1/companies/{company}/activities` (scope `purchase_invoices:read`; the whole list under `data`, not paginated: the main one first and the archived ones last, each with `vat_deduction` (`full` or `none`), `is_main` and `archived_at`; empty until the company registers a second one). Read-only: they are managed in the app |
+| Filter expenses | `GET /v1/companies/{company}/purchase-invoices` takes `expense_category_id`: a category id, archived ones included, or `none` for the expenses without category; `activity_id`: an activity id, archived ones included, or `none` for the expenses that have no activity and are not shared; and `is_common_expense`. An unknown or foreign id gives an empty page, never an error |
 | Fixed assets | `GET /v1/companies/{company}/fixed-assets` (cursor, forward only; filters `status`, `asset_type`, `purchase_invoice_id`, `search`) · `POST /v1/companies/{company}/fixed-assets` · `GET /v1/companies/{company}/fixed-assets/{fixed_asset}` (with `plan` and `history`) · `PATCH /v1/companies/{company}/fixed-assets/{fixed_asset}` · `POST /v1/companies/{company}/fixed-assets/{fixed_asset}/dispose` · `DELETE /v1/companies/{company}/fixed-assets/{fixed_asset}` |
 | Modelo 130 filing mark | `POST /v1/companies/{company}/tax-reports/130/filing` (`year`, `quarter`, `filed_on`; `201` with `Location`) · `POST /v1/companies/{company}/tax-reports/130/filing/reopen` (`year`, `quarter`; `204`) · `GET /v1/companies/{company}/tax-reports/filings` (optional `year` and `quarter`; a flat list under `data`, not paginated) |
 | VAT registers | `GET /v1/companies/{company}/vat-registers/{book}/summary` (`year`, optional `quarter` and `accumulated`) · `POST /v1/companies/{company}/vat-registers/{book}/export` (`year`, optional `quarter` and `file_format`) |
 
+- **Two percentages, two taxes.** `lines[].vat_deductible_percentage` is the share
+  of the VAT of a line that is deducted in the Modelo 303; `deductible_percentage`,
+  on the expense, is the share of the whole expense that counts for personal income
+  tax (IRPF) in box `[02]` of the Modelo 130, and never changes the VAT. Neither
+  changes the `total` or what the supplier is paid. A partly deductible expense is
+  **one line with its share**: never split it into a deductible line and a
+  non-deductible one.
+- **The activity proposes the VAT share.** An expense belongs to one activity
+  (`activity_id`, an active one), is shared by several (`is_common_expense: true`)
+  or has none; sending both is refused. A line that sends neither `vat_deductible`
+  nor `vat_deductible_percentage` takes the proposal: all the VAT or nothing,
+  according to the `vat_deduction` of the activity, and, in a shared expense of a
+  company with activities of both kinds, the percentage the company has set in the
+  app for the year of `issued_on`. The expense keeps that percentage in
+  `common_vat_percentage`, which is read-only. Without an activity, all the VAT is
+  deducted, as before. When the company has two or more active activities, let the
+  person choose: do not default to the main one, and do not hard-code a percentage.
+- **`null` is not 100.** A `null` `vat_deductible_percentage` means that nobody
+  stated a share, and then `vat_deductible` decides (all or nothing). A `PATCH` that
+  sends `lines` replaces them, so carry both fields of each line exactly as you read
+  them: with `vat_deductible` alone a partial share is lost. On a `PATCH`, an omitted
+  `activity_id` keeps the activity and `null` removes it; assigning an activity
+  clears the shared mark, and the other way round.
+- **Errors of the activity and the shares**, on
+  `POST /v1/companies/{company}/purchase-invoices` and
+  `PATCH /v1/companies/{company}/purchase-invoices/{purchase_invoice}`:
+  `422 common_vat_percentage_required` (a shared expense needs the percentage of its
+  year and the company has not set it: the person sets it in the app, or you send
+  the share of every line), `422 vat_deductibility_conflict` (`vat_deductible` and
+  the percentage of a line contradict each other; it carries `line_index`),
+  `422 business_rule_violation` with `"subcode": "invalid_expense_activity"` (an
+  archived activity, or an activity on a shared expense) and
+  `400 parameter_unknown` when you change `common_vat_percentage`; sending back the
+  value you read is accepted.
+
+  ```json
+  { "supplier_id": "<contact id>", "external_invoice_number": "F-2026-118",
+    "issued_on": "2026-11-10", "activity_id": "<activity id>",
+    "deductible_percentage": 100,
+    "lines": [{ "description": "Camera rental", "quantity": 1, "unit_price": "200.00",
+                "tax_rate": 21, "vat_deductible_percentage": 50 }] }
+  ```
+
+  The line carries 42.00 of VAT, of which 21.00 are deducted, and the `total` is
+  242.00.
 - **Omitting `operation_class` is no longer a fixed `corriente`.** The field
   (`corriente`, `bien_inversion`, `importacion`, `intracomunitaria` or `isp`)
   decides which boxes of the Modelo 303 take the input VAT of the expense. When
@@ -496,8 +542,15 @@ Expenses are the `purchase_invoices` resource (scopes `purchase_invoices:read`,
   works only on the last filed quarter of the year (`422
   tax_report_reopen_blocked`; `404 tax_report_filing_not_found` without a mark).
   The Modelo 130 generated through v1 carries box `[02]` already summed with the
-  amortization: the split between invoices and amortization exists only in the
-  app, not in the API.
+  amortization and with the VAT that is not deducted, which counts in expenses with
+  an activity, shared or with a stated VAT share, and in every expense issued from
+  1 January 2027: the split between invoices, non-deducted VAT and amortization
+  exists only in the app, not in the API.
+- **The fourth-quarter Modelo 303 adjusts the shared expenses.** Once the company
+  has set the final percentage of the year in the app, box [44] corrects what those
+  expenses deducted during the year. `totals.resultadoLiquidacion` of
+  `POST /v1/companies/{company}/tax-reports/preview` already includes it, with no
+  key of its own, so do not recompute the result from the other totals.
 - **The export streams the file** as an attachment, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
   or `text/csv`, not as JSON. `book` is `issued`, `received` or
   `investment_goods`; the file is always accumulated from 1 January, and with
@@ -506,15 +559,17 @@ Expenses are the `purchase_invoices` resource (scopes `purchase_invoices:read`,
   counts the rows of all the sheets (`422 export_limit_exceeded`); no rows is
   `422 insufficient_data_for_report`; an issued invoice without recipient
   identification is `422 vat_register_entry_incomplete`.
-- **Additive fields to tolerate**: `operation_class_source` and, per line,
-  `fixed_asset` (`null` or a summary of the asset) on every expense, including the
-  `data.object` of webhook events and deliveries; `archived_at` on categories; and
+- **Additive fields to tolerate**: `operation_class_source`, `activity_id`,
+  `is_common_expense` and `common_vat_percentage` and, per line,
+  `vat_deductible_percentage` and `fixed_asset` (`null` or a summary of the asset)
+  on every expense, including the `data.object` of webhook events and deliveries;
+  `archived_at` on categories; and
   `totals.baseInversion` and `totals.cuotaInversion` (boxes [30] and [31]) in
   `POST /v1/companies/{company}/tax-reports/preview` for the Modelo 303.
 
 → **`factuarea-implement`** for the calls, **`factuarea-audit`** before
 production, **`factuarea-upgrade`** if existing code relied on the implicit
-`corriente`.
+`corriente`, reads `vat_deductible` as "all of the VAT" or resends expense lines.
 
 **"I want my shop or ERP to create orders, serve them, receive goods, move stock and process returns."**
 These are the ERP families, included from the Avanzado plan upwards (below it,
